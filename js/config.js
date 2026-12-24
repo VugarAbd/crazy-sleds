@@ -1,6 +1,6 @@
 'use strict';
 /* Всё, что расширяется без переписывания игры: миры, прокачка, деревня, задания, магазин и баланс. */
-const VER='21'; /* номер версии игры, виден в настройках */
+const VER='23'; /* номер версии игры, виден в настройках */
 const KEY='penguin-fly-v1', CHEST_MS=10*60*1000;
 const M=2; // мировых единиц в одном метре
 
@@ -9,11 +9,14 @@ const L=(ru,en)=>S.lang==='en'?en:ru;
 const EN={"Монет за задания больше на 20%": "Quests pay 20% more coins", "Проскочи впритирку {n} раз": "Pass {n} obstacles up close", "Проедь {n} км": "Travel {n} km", "Собери {n} монет": "Collect {n} coins","Вершина":"The Summit","Закатное ущелье":"Sunset Gorge","Ночной перевал":"Night Pass","Лес и канатка":"Forest & Ski Lift","Аул и A-frame":"Village & A-frame","Сила":"Strength","Ловкость":"Agility","Выносливость":"Stamina","Удача":"Luck","После удара теряешь меньше скорости":"You lose less speed after a hit","Лучше рулишь на льду, в прыжке и при ветре":"Better steering on ice, in the air and in wind","Дольше защита после удара, на 10 — четвёртая жизнь":"Longer safety after a hit, a fourth life at 10","Больше монет за заезд":"More coins per run","Дойди до финиша {n} раза":"Reach the finish {n} times","Иглу": "Igloo","Чайхана": "Tea House","Мастерская": "Workshop","Каток": "Ice Rink","Маяк": "Lighthouse","+10% монет за уровень": "+10% coins per building level","Ящик открывается на 1 минуту раньше": "Chest opens 1 minute sooner","Турбо дольше на 0,4 с": "Turbo lasts 0.4 s longer","Скольжение легче на 3%": "Glide is 3% easier","Алмазов на трассе больше на 30%": "30% more gems on the track","Рогатка": "Slingshot","Скольжение": "Glide","Доход": "Income","Турбо": "Turbo","Пролети всего {n} м": "Travel {n} m in total","Собери {n} монет на трассе": "Collect {n} coins on the track","Сделай {n} сальто": "Do {n} flips","Сделай {n} прыжков": "Do {n} jumps","Сделай {n} запусков": "Launch {n} times","Улети за один раз на {n} м": "Go {n} m in one run","Разгонись до {n} км/ч": "Reach {n} km/h","Найди {n} алмаза на трассе": "Find {n} gems on the track","Спаси {n} птенцов": "Rescue {n} chicks","Перепрыгни или объедь {n} отары": "Jump or dodge {n} flocks","Пингвин": "Penguin","Летать не умеет, но очень старается": "Can't fly, but tries very hard","Секретный пассажир": "Secret passenger","Тюбинг": "Snow Tube","Классика": "A classic","Доска": "Board","Для пафоса": "For style","Ванна": "Bathtub","С уточкой": "Duck included","Бип": "Beep","Квадратный робот с экраном вместо лица": "A square robot with a screen for a face","Поднос": "Tray","Из чайханы, со стаканом чая": "From the tea house, with a glass of tea","Ой!": "Ouch!","Мой клюв!": "My beak!","Я нелетающая птица!": "I'm a flightless bird!","Кто тут это поставил?!": "Who put that here?!","МЕ-Е-Е-Е!": "BAA-A-A-A!","Я на это не подписывался!": "I didn't sign up for this!","Где тут тормоз?!": "Where are the brakes?!","Шапку держи!": "Hold my hat!","Я просто вышел за капустой…": "I only went out for cabbage…","Бип! Этого не было в плане!": "Beep! That wasn't in the plan!","Ошибка: слишком быстро!": "Error: too fast!","Перезагружаюсь…": "Rebooting…","Мой экран!": "My screen!","Где обновление тормозов?": "Where's the brake update?"};
 const tr=s=>S.lang==='en'&&EN[s]||s;
 
-const BAL={g:19,slopeG:22,rub:3.6,drag:.0011,far:480,farSled:250,farSling:105,turboAcc:22,stop:5,half:9};
+/* payM — монет за метр, payC — за монету с трассы (она одна на всю главу, поэтому дороже) */
+const BAL={payM:.4,payC:5,payUp:.25,g:19,slopeG:22,rub:3.6,drag:.0011,far:480,farSled:250,farSling:105,turboAcc:22,stop:5,half:9};
 
+/* внизу навыки дороже, а собранное не возвращается, поэтому метр там стоит больше */
+const payM=()=>BAL.payM*(1+(S.level-1)*BAL.payUp);
 const RAMP={len:6,h:1.5,gap:170}; /* трамплин: длина, высота, самое малое расстояние между двумя */
 const HERO_SCALE=.8, LIVES=3, TRACK=5;
-const MAX_UP=4, BIP_NEED=50; /* ступеней на навык за уровень; птенцов до Бипа */
+const MAX_UP=4, KIDS=4, BIP_NEED=12; /* ступеней на навык за уровень; птенцов на главу (каждый один раз, всего 20); птенцов до Бипа */
 /* турбо: одно на старте, второе набирается шкалой (сальто и «впритирку») */
 const GAUGE_FLIPS=6, GAUGE_NEAR=.5, FLIP_SPEED=12;
 /* на сколько санки отрываются от склона: быстрее едешь, выше прыжок, но с потолком */
@@ -37,19 +40,20 @@ const INBORN={penguin:{str:1,agi:3,end:1,luck:2},goat:{str:4,agi:1,end:2,luck:0}
 const STAT_MAX=12, LIFE4=10;
 
 const VILLAGE=[
-  {id:'igloo',icon:'🛖',name:'Иглу',bonus:'+10% монет за уровень',need:[2,10,25],cost:[120,600,2000],at:[-4.4,13]},
-  {id:'tea',icon:'🍵',name:'Чайхана',bonus:'Ящик открывается на 1 минуту раньше',need:[5,16,35],cost:[250,900,2600],at:[4.6,15]},
-  {id:'shop',icon:'🔧',name:'Мастерская',bonus:'Турбо дольше на 0,4 с',need:[8,22,45],cost:[400,1300,3500],at:[-6.6,23]},
-  {id:'rink',icon:'⛸️',name:'Каток',bonus:'Скольжение легче на 3%',need:[12,30,60],cost:[600,1800,4500],at:[6.6,25]},
-  {id:'light',icon:'🗼',name:'Маяк',bonus:'Монет за задания больше на 20%',need:[18,40,80],cost:[900,2500,6000],at:[1.8,36]}];
+  {id:'igloo',icon:'🛖',name:'Иглу',bonus:'+10% монет за уровень',need:[1,3,8],cost:[120,600,2000],at:[-4.4,13]},
+  {id:'tea',icon:'🍵',name:'Чайхана',bonus:'Ящик открывается на 1 минуту раньше',need:[2,5,10],cost:[250,900,2600],at:[4.6,15]},
+  {id:'shop',icon:'🔧',name:'Мастерская',bonus:'Турбо дольше на 0,4 с',need:[3,6,11],cost:[400,1300,3500],at:[-6.6,23]},
+  {id:'rink',icon:'⛸️',name:'Каток',bonus:'Скольжение легче на 3%',need:[4,8,12],cost:[600,1800,4500],at:[6.6,25]},
+  {id:'light',icon:'🗼',name:'Маяк',bonus:'Монет за задания больше на 20%',need:[5,9,14],cost:[900,2500,6000],at:[1.8,36]}];
 
 const UPS=[['sling','🏹','Рогатка'],['sled','🛷','Скольжение'],['income','💰','Доход'],['rocket','🚀','Турбо']];
 
-const QUESTS={dist:['Пролети всего {n} м',1500],coins:['Собери {n} монет на трассе',28],flips:['Сделай {n} сальто',3],jumps:['Сделай {n} прыжков',5],
-  runs:['Сделай {n} запусков',5],far:['Улети за один раз на {n} м',450],speed:['Разгонись до {n} км/ч',80],near:['Проскочи впритирку {n} раз',5],rescue:['Спаси {n} птенцов',3],sheep:['Перепрыгни или объедь {n} отары',2]};
+/* монеты и птенцы на трассе берутся один раз, поэтому заданий на них нет */
+const QUESTS={dist:['Пролети всего {n} м',1500],flips:['Сделай {n} сальто',3],jumps:['Сделай {n} прыжков',5],
+  runs:['Сделай {n} запусков',5],far:['Улети за один раз на {n} м',450],speed:['Разгонись до {n} км/ч',80],near:['Проскочи впритирку {n} раз',5],sheep:['Перепрыгни или объедь {n} отары',2]};
 
 /* задания на неделю: [текст, сколько нужно, во сколько раз делить для показа] */
-const WEEKLY={dist:['Проедь {n} км',15000,1000],flips:['Сделай {n} сальто',40],levels:['Дойди до финиша {n} раза',2],coins:['Собери {n} монет',150],jumps:['Сделай {n} прыжков',40],near:['Проскочи впритирку {n} раз',50],rescue:['Спаси {n} птенцов',15]};
+const WEEKLY={dist:['Проедь {n} км',15000,1000],flips:['Сделай {n} сальто',40],levels:['Дойди до финиша {n} раза',2],jumps:['Сделай {n} прыжков',40],near:['Проскочи впритирку {n} раз',50]};
 /* награды: алмазы только за все три задания, на трассе и за победу */
 const PAY={day:100,week:400,dayGems:2,weekGems:5,record:30,speed:60,flips:40};
 /* подарки за 7 дней подряд, на седьмой день ещё и папаха */
@@ -68,7 +72,7 @@ try{const old=window.AppNative&&AppNative.takeOld();if(old&&old!=='null'&&!local
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 /* чистое сохранение: с него начинает новый игрок */
 const fresh=()=>({coins:0,gems:0,level:1,up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},lang:'ru',chest:0,day:'',quests:[],bonus:false,
-  heroes:['penguin'],boards:['tube'],hero:'penguin',board:'tube',best:0,speed:0,mute:false,music:true,quality:'auto',fps:false,chicks:0,town:{},got:0,week:-1,wq:[],wbonus:false,days:{n:0,last:0},hats:[],hat:'',hx:{},max:1,done:[],ch:{},
+  heroes:['penguin'],boards:['tube'],hero:'penguin',board:'tube',best:0,speed:0,mute:false,music:true,quality:'auto',fps:false,chicks:0,town:{},got:0,took:[],week:-1,wq:[],wbonus:false,days:{n:0,last:0},hats:[],hat:'',hx:{},max:1,done:[],ch:{},
   ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,rules:0});
 const S=Object.assign(fresh(),load());
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -86,7 +90,7 @@ if(S.rules<3){
   S.max=S.level=clamp0(S.level,1,CHAPTERS);S.done=Array.from({length:S.max-1},(_,i)=>i+1);S.ch={};S.best=0;S.got=0;S.ghost=null;S.rules=3;save();
 }
 /* у каждой главы свои навыки, рекорд и призрак; пройденную главу можно открыть снова и ничего не потерять */
-const blank=()=>({up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},best:0,got:0,ghost:null});
+const blank=()=>({up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},best:0,got:0,took:[],ghost:null});
 /* глава пройдена ещё в старой версии, навыков не осталось: даём хорошие, чтобы было на чём кататься */
 const passedKit=()=>({up:{sling:4,sled:4,income:4,rocket:4}});
 /* в v16 таким главам давали по 3, до финиша чуть не хватало */
@@ -99,14 +103,17 @@ if(S.rules<4){
 }
 function goChapter(n){
   if(n<1||n>S.max||n===S.level)return false;
-  S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,ghost:S.ghost};
+  S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,took:S.took,ghost:S.ghost};
   Object.assign(S,blank(),S.ch[n]||(S.done.includes(n)?passedKit():{}));delete S.ch[n];S.level=n;save();return true;
 }
 const allDone=()=>S.done.length>=CHAPTERS;
-/* свободный заезд в пройденной главе: свои старые навыки, но на трассе ни монет, ни алмазов, ни птенцов, не идут опыт и задания. Платит только самая дальняя открытая глава */
-const isReplay=()=>S.level<S.max;
+/* свободный заезд в пройденной главе: свои старые навыки, но на трассе ни монет, ни алмазов, ни птенцов, не идут опыт и задания. Платит только самая дальняя открытая глава, а когда пройдены все, свободные заезды везде */
+const isReplay=()=>S.level<S.max||allDone();
 /* взятый алмаз больше не появляется; в пройденной главе считается, что собрано всё */
 const gemTaken=i=>isReplay()||!!(S.got>>i&1);
+/* птенцы: биты S.got после двух алмазов. Монеты: место на трассе в S.took. Собрал один раз — в этой главе больше нет */
+const kidTaken=i=>isReplay()||!!(S.got>>(2+i)&1), kidsLeft=()=>[...Array(KIDS).keys()].filter(i=>!kidTaken(i)).length;
+const coinTaken=s=>isReplay()||S.took.includes(Math.round(s));
 S.chest=Math.min(S.chest,Date.now()); /* часы телефона перевели назад: ящик не застрянет */
 const bl=id=>S.town[id]||0;
 const chestMs=()=>CHEST_MS-bl('tea')*60000;
@@ -141,6 +148,6 @@ const SKILL={
   penguin:()=>(p=>L(`Акробат: сальто крутятся на ${p}% быстрее`,`Acrobat: flips spin ${p}% faster`))(Math.round((Math.min(1.45,1.12+(heroX('penguin').lv-1)*.04)-1)*100)),
   goat:()=>L(`Таран: сбивает снеговиков${heroX('goat').lv>2?' и снежные комы':''} без потери жизни`,`Ram: smashes snowmen${heroX('goat').lv>2?' and snowballs':''} without losing a life`),
   bip:()=>L(`Щит: один раз за заезд гасит удар, защита ${Math.min(3,1.6+(heroX('bip').lv-1)*.2).toFixed(1).replace('.',',')} с`,`Shield: absorbs one hit per run, ${Math.min(3,1.6+(heroX('bip').lv-1)*.2).toFixed(1)} s of safety`)};
-const bipChicks=()=>Math.max(0,S.chicks-S.bipFrom);
+const bipChicks=()=>S.chicks;
 function unlockBip(){if(S.heroes.includes('bip')||bipChicks()<BIP_NEED)return false;S.heroes.push('bip');S.boards.push('tray');return true}
 const kmh=v=>Math.round(v*1.8);

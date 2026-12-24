@@ -24,7 +24,7 @@ const HERO_ICON={penguin:'🐧',goat:'🐐',bip:'🤖'};
 async function cupCall(url,body,form){
   const a=new AbortController(),t=setTimeout(()=>a.abort(),12000);
   try{
-    const h={};if(body)h['Content-Type']=form?'application/x-www-form-urlencoded':'application/json';if(cupTok&&!form&&url.startsWith(FS))h.Authorization='Bearer '+cupTok.id;
+    const h={};if(body)h['Content-Type']=form?'application/x-www-form-urlencoded':'application/json';if(cupTok&&cupTok.till>Date.now()&&!form&&url.startsWith(FS))h.Authorization='Bearer '+cupTok.id;
     const r=await fetch(url,{method:body?'POST':'GET',headers:h,body:body?(form?body:JSON.stringify(body)):undefined,signal:a.signal,cache:'no-store'});
     const j=await r.json().catch(()=>null);if(!r.ok){const e=Error('http '+r.status);e.code=r.status;throw e}return j;
   }finally{clearTimeout(t)}
@@ -53,7 +53,8 @@ async function cupSend(){
   const q=S.cup;if(!cupLive||!q.nick)return;
   const w=cupRoll();
   if(q.base&&!q.pend.n&&!q.dirty)return;
-  await cupLogin();const path=`${FDOC}/weeks/${w}/players/${cupMe().uid}`,cut=(a,b)=>{for(const k in a)a[k]=Math.max(0,a[k]-b[k])};
+  await cupLogin();await modCheck();if(q.ban||!q.nick)return;
+  const path=`${FDOC}/weeks/${w}/players/${cupMe().uid}`,cut=(a,b)=>{for(const k in a)a[k]=Math.max(0,a[k]-b[k])};
   if(!q.base){
     let d=null;try{d=cupRow(await cupCall(FS+path))}catch(e){if(e.code!==404)throw e}
     q.base=d?{m:d.m,c:d.c,n:d.n}:{m:0,c:0,n:0};
@@ -67,7 +68,7 @@ async function cupSend(){
 }
 /* после заезда: m — метры, c — монеты без бонусов */
 function cupRun(m,c){
-  const q=S.cup;if(!cupLive||!q.nick||m<1)return'';
+  const q=S.cup;if(!cupLive||!q.nick||q.ban||m<1)return'';
   cupRoll();q.pend.m+=m;q.pend.c+=c;q.pend.n++;save();
   cupSync();return `🏆 +${m+c} ${L('очков в турнир','tournament points')}`;
 }
@@ -112,26 +113,31 @@ function cupTable(l,me){
 function cup(){
   const q=S.cup,open=()=>!$('modal').classList.contains('hide')&&!!$('mB').querySelector('.cup'),me=cupDemo?'':cupMe().uid;
   if(cupOld){modal('🏆 '+L('Турнир недели','Weekly tournament'),`<div class="cup"><p>${L('Для турнира поставь новую версию приложения. Прогресс останется.','Install the new app version to join the tournament. Your progress stays.')}</p></div>`);return}
+  if(q.ban){modal('🏆 '+L('Турнир недели','Weekly tournament'),`<div class="cup"><p>${L('Автор игры закрыл тебе турнир. Кататься самому можно дальше!','The author has closed the tournament for you. You can still ride on your own!')}</p></div>`);if(cupLive)cupLogin().then(modCheck).then(()=>{if(!q.ban&&open())cup()}).catch(()=>{});return}
   const prizes=CUP_PRIZE.map(([g,c],i)=>`<span>${['🥇','🥈','🥉'][i]} 💎${g} 🪙${c}</span>`).join('');
-  const join=q.nick&&!cupDemo?`<p class="nk">${L('Ты играешь как','You play as')} <b>${cupEsc(q.nick)}</b> <button id="cupRe">${L('Сменить','Change')}</button></p>`
-    :`<div class="join"><input id="cupNick" maxlength="12" autocomplete="off" placeholder="${L('Твой ник','Your nickname')}" value="${cupEsc(q.nick)}"><button id="cupGo">${L('Участвовать','Join')}</button></div><small>${L('Ник увидят все игроки. Настоящее имя и фамилию лучше не писать.','Every player sees the nickname. Better not to use your real full name.')}</small>`;
+  const nm=cupEsc(S.nick.v||q.nick),join=q.nick&&!cupDemo?`<p class="nk">${L('Ты играешь как','You play as')} <b>${nm}</b> <button id="cupRe">${L('Сменить','Change')}</button></p>`
+    :`<div class="join"><button id="cupGo">${nm?L('Участвовать как ','Join as ')+nm:L('Участвовать','Join')}</button></div><small>${L('Ник и очки увидят все игроки.','Every player sees your nickname and points.')} <u id="cupLaw">${L('Правила и данные','Rules and data')}</u></small>`;
   modal('🏆 '+L('Турнир недели','Weekly tournament'),`<div class="cup">${cupDemo?`<p class="demo">${L('ПРИМЕР: игроки выдуманы. Настоящий турнир в приложении и на сайте игры','SAMPLE: made-up players. The real one is in the app and on the game site')}</p>`:''}
     <p>⏳ ${L('До конца','Time left')}: <b id="cupT">${cupLeft()}</b></p><div class="pz">${prizes}</div>${join}<div id="cupL">${cupDemo?cupTable(CUP_SAMPLE,''):cupList?cupTable(cupList,me):`<p>${L('Загружаю…','Loading…')}</p>`}</div>
-    <small>${L('Очки = метры + монеты за неделю. Монеты считаются без бонусов прокачки, чтобы у всех были равные шансы. Пройденные главы не считаются. Победитель неделю на ленте у всех!','Points = metres + coins this week. Coins are counted without upgrade bonuses, so everyone has equal chances. Passed chapters do not count. The winner is on the ribbon for a week!')}</small></div>`);
+    <small>${L('Очки = метры + монеты за неделю. Монеты считаются без бонусов прокачки, чтобы у всех были равные шансы. Считается самая дальняя глава. Победитель неделю на ленте у всех!','Points = metres + coins this week. Coins are counted without upgrade bonuses, so everyone has equal chances. Only your furthest chapter counts. The winner is on the ribbon for a week!')}</small></div>`);
   $('mB').scrollTop=0;
   const load=async()=>{
     if(!cupLive)return;if(!cupSeen)await cupWinners().catch(()=>{});await cupSync();
     try{const l=await cupQuery(cupWeek(),CUP_TOP);cupList=l;if(open()){$('cupL').innerHTML=cupTable(l,cupMe().uid)+(cupState?`<small>${L('Твои последние очки ещё не ушли, отправлю позже.','Your latest points are waiting to be sent.')}</small>`:'');$('cupT').textContent=cupLeft()}}
     catch(e){if(open())$('cupL').innerHTML=`<p>${L('Нет связи с турниром. Очки сохранены в телефоне и уйдут, когда появится интернет.','No connection. Your points are saved and will be sent when you are online.')}</p>`}};
-  if($('cupRe'))$('cupRe').onclick=()=>{const n=q.nick;q.nick='';cup();q.nick=n;$('cupNick').value=n};
-  if($('cupGo'))$('cupGo').onclick=()=>{const n=cupClean($('cupNick').value);if(n.length<2){$('cupNick').focus();$('cupNick').classList.add('bad');return}if(cupDemo){say(L('Это пример 🙂','Just a sample 🙂'));return}
-    if(n!==q.nick){q.nick=n;q.dirty=true;save()}sfx.gem();cup()};
+  if($('cupLaw'))$('cupLaw').onclick=legal;
+  if($('cupRe'))$('cupRe').onclick=()=>nickAsk(cup,cup);
+  if($('cupGo'))$('cupGo').onclick=()=>{
+    if(cupDemo){say(L('Это пример 🙂','Just a sample 🙂'));return}
+    const go=()=>{q.nick=S.nick.v;q.dirty=true;save();sfx.gem();cup()};
+    if(!S.nick.v||S.nick.why)nickAsk(go,cup);else if(S.nick.ok)go();else{$('cupGo').disabled=true;nickTake(S.nick.v).catch(()=>'?').then(s=>{if(s==='taken'){S.nick.why='taken';save();nickAsk(go,cup)}else{nickSet(S.nick.v,s==='mine');go()}})}};
   load();
 }
 /* при запуске и раз в 10 минут в меню: победители, приз, недосланные очки */
 async function cupBoot(){
   if(!cupLive)return;
-  try{await cupWinners();await cupClaim();await cupSync()}catch(e){}
-  if(cupPrize&&st==='menu')menuPopups();
+  try{await cupWinners();if(cupMe().rt){await cupLogin();await modCheck()}await cupClaim();await cupSync()}catch(e){}
+  await nickBoot().catch(()=>{});await newsCheck().catch(()=>{});await meSend().catch(()=>{});
+  if(st==='menu'&&!window.splashHold&&$('modal').classList.contains('hide')&&(nickNeed()||cupPrize||(news&&news.id!==S.me.news)||S.me.ok===null&&S.runs))menuPopups();
 }
 $('cupBtn').classList.toggle('hide',!cupShown);$('cupBtn').onclick=cup;

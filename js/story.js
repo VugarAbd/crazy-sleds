@@ -160,5 +160,5 @@ window.story=end=>{
 window.storyBack=()=>{if(!box)return false;if(page)turn(-1);else close();return true};
 window.__st={step(s){t+=s;paint()},get page(){return page},get open(){return !!box},turn,n:PAGES.length};
 /* первый запуск: книга, потом сразу рогатка. Тем, кто уже играл, один раз покажем и вернём в меню */
-if(!S.story&&(!window.__test||window.__story))story(()=>{if(!S.runs&&$('modal').classList.contains('hide'))toAim();else menuPopups()});
+if(!S.story&&(!window.__test||window.__story))story(()=>{const go=()=>{if(!S.runs&&$('modal').classList.contains('hide'))toAim();else menuPopups()};nickNeed()&&$('modal').classList.contains('hide')?nickAsk(go):go()});
 })();

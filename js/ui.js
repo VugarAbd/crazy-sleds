@@ -27,11 +27,15 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 /* номер дня по местному времени; неделя начинается в понедельник */
 const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5), weekNo=()=>Math.floor((dayNo()+3)/7);
 const pick3=o=>Object.keys(o).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+/* задание, которое уже не выполнить: такого больше нет или не осталось столько глав */
+const questDead=(q,T)=>!T[q.id]||(q.id==='levels'&&!q.got&&q.p<q.n&&q.n-q.p>CHAPTERS-S.done.length);
+const questNew=(id,T)=>({id,n:id==='far'?Math.max(300,Math.round(S.best*.9/10)*10):id==='speed'?Math.max(70,Math.min(90,S.speed)):T[id][1],p:0,got:false});
 function daily(){
-  let changed=false;
-  if(S.week!==weekNo()||S.wq.some(q=>!WEEKLY[q.id])){S.week=weekNo();S.wbonus=false;S.wq=pick3(WEEKLY).map(id=>({id,n:WEEKLY[id][1],p:0,got:false}));changed=true}
-  if(S.day!==today()||S.quests.some(q=>!QUESTS[q.id])){S.day=today();S.bonus=false;changed=true;
-    S.quests=pick3(QUESTS).map(id=>({id,n:id==='far'?Math.max(300,Math.round(S.best*.9/10)*10):id==='speed'?Math.max(70,Math.min(90,S.speed)):QUESTS[id][1],p:0,got:false}))}
+  let changed=false;const deal=T=>pick3(Object.fromEntries(Object.entries(T).filter(([id])=>!questDead(questNew(id,T),T)))).map(id=>questNew(id,T));
+  if(S.week!==weekNo()){S.week=weekNo();S.wbonus=false;S.wq=deal(WEEKLY);changed=true}
+  if(S.day!==today()){S.day=today();S.bonus=false;S.quests=deal(QUESTS);changed=true}
+  /* негодное меняем на другое, сделанное остаётся сделанным */
+  if(!allDone())for(const[l,T]of[[S.quests,QUESTS],[S.wq,WEEKLY]])l.forEach((q,i)=>{if(!questDead(q,T))return;const id=Object.keys(T).find(id=>!l.some(x=>x.id===id)&&!questDead(questNew(id,T),T)),n=questNew(id,T);n.got=q.got;if(q.p>=q.n)n.p=n.n;l[i]=n;changed=true});
   if(changed)save();
 }
 function progress(r){daily();for(const q of[...S.quests,...S.wq]){const v=r[q.id]||0;q.p=Math.min(q.n,q.id==='far'||q.id==='speed'?Math.max(q.p,v):q.p+v)}}
@@ -42,9 +46,12 @@ function quests(){
   const row=(q,i,T,key,pay)=>{const d=T[q.id][2]||1,f=v=>d>1?(v/d).toFixed(v%d?1:0).replace('.',L(',','.')):v,w=Math.floor(q.p/q.n*100);
     return `<div class="row"><div>${tr(T[q.id][0]).replace('{n}',f(q.n))}<br><b>${f(d>1?Math.floor(q.p/100)*100:q.p)}/${f(q.n)}</b><div class="bar"><i style="width:${w}%"></i></div></div>
     <button data-${key}="${i}" ${q.got||q.p<q.n?'disabled':''}>${q.got?'✓':'🪙 '+questPay(pay)}</button></div>`};
+  /* гора пройдена: заданий больше нет, можно только забрать уже сделанное */
+  if(allDone()){S.quests=S.quests.filter(q=>QUESTS[q.id]);S.wq=S.wq.filter(q=>WEEKLY[q.id])}
   const left=7-(dayNo()+3)%7,all=(n,done)=>`<p class="all">${done?'✅':'🎁'} ${L('Все три','All three')}: <b>💎 ${n}</b></p>`;
   const top=$('mB').scrollTop,again=!$('modal').classList.contains('hide');
-  modal(L('Задания','Quests'),`<h3>${L('Сегодня','Today')}</h3>`+S.quests.map((q,i)=>row(q,i,QUESTS,'q',PAY.day)).join('')+all(PAY.dayGems,S.bonus)+
+  if(allDone())modal(L('Задания','Quests'),`<p>${L('🏁 Шахдаг пройден, все задания позади!<br>Новые появятся вместе с новой горой.','🏁 Shahdag complete, all quests are done!<br>New ones will come with the next mountain.')}</p>`+S.quests.map((q,i)=>!q.got&&q.p>=q.n?row(q,i,QUESTS,'q',PAY.day):'').join('')+S.wq.map((q,i)=>!q.got&&q.p>=q.n?row(q,i,WEEKLY,'w',PAY.week):'').join(''));
+  else modal(L('Задания','Quests'),`<h3>${L('Сегодня','Today')}</h3>`+S.quests.map((q,i)=>row(q,i,QUESTS,'q',PAY.day)).join('')+all(PAY.dayGems,S.bonus)+
     `<h3>${L('На этой неделе','This week')}</h3><small>${L('Осталось дней','Days left')}: ${left}</small>`+S.wq.map((q,i)=>row(q,i,WEEKLY,'w',PAY.week)).join('')+all(PAY.weekGems,S.wbonus)+
     `<div class="row"><div>⚡ ${L('Побей рекорд скорости на 10 км/ч','Beat your speed record by 10 km/h')}<br><b>${L('Сейчас','Now')}: ${S.speed} ${L('км/ч','km/h')}</b></div><b>🪙 ${PAY.speed}</b></div>`);
   $('mB').scrollTop=again?top:0;
@@ -62,7 +69,7 @@ function dailyGift(){
   fanfare();return true;
 }
 /* окна в меню по очереди: сначала вопрос-шутка, потом подарок дня */
-function menuPopups(){if(st!=='menu'||window.storyHold)return;if(cupGift())return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
+function menuPopups(){if(st!=='menu'||window.storyHold)return;if(nickNeed()){nickAsk(menuPopups);return}if(meAsk()||cupGift()||newsShow())return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
 const HERO_NAMES={penguin:['Пингвин','Penguin'],goat:['Козёл Аркадий','Arkady the Goat'],bip:['Бип','Beep']};
 const heroName=(id=S.hero)=>L(...HERO_NAMES[id]);
 /* карточка героя: уровень, опыт и четыре характеристики. Светлая часть полоски врождённая, яркая — добавил игрок */
@@ -108,10 +115,11 @@ function village(){
 let verTaps=0;
 function settings(){
   const row=(n,label,id)=>`<div class="row"><div><b>${n}</b></div><button id="${id}">${label}</button></div>`,on=v=>v?L('Вкл','On'):L('Выкл','Off');
-  modal(L('Настройки','Settings'),row('🌐 Язык / Language',S.lang==='en'?'English':'Русский','oL')+row(L('Звуки','Sounds'),on(!S.mute),'oS')+row(L('Музыка','Music'),on(S.music),'oM')+`<div class="row"><div><b>${L('Призрак рекорда','Record ghost')}</b><br><small>${L('Это ты сам: твой лучший прошлый заезд на этом уровне. Можно выключить.',"It's you: your best past run on this level. You can turn it off.")}</small></div><button id="oG">${on(S.showGhost)}</button></div>`+
+  modal(L('Настройки','Settings'),row('👤 '+L('Ник','Nickname')+': '+cupEsc(S.nick.v||'—'),L('Сменить','Change'),'oN')+row('🌐 Язык / Language',S.lang==='en'?'English':'Русский','oL')+row(L('Звуки','Sounds'),on(!S.mute),'oS')+row(L('Музыка','Music'),on(S.music),'oM')+`<div class="row"><div><b>${L('Призрак рекорда','Record ghost')}</b><br><small>${L('Это ты сам: твой лучший прошлый заезд на этом уровне. Можно выключить.',"It's you: your best past run on this level. You can turn it off.")}</small></div><button id="oG">${on(S.showGhost)}</button></div>`+
     row(L('Качество','Quality'),{auto:L('Авто','Auto'),high:L('Высокое','High'),low:L('Эконом','Low')}[S.quality],'oQ')+row(L('Счётчик FPS','FPS counter'),on(S.fps),'oF')+(window.story?row('📖 '+L('История','Story'),L('Смотреть','Watch'),'oH'):''));
   if(window.story)$('oH').onclick=()=>{$('modal').classList.add('hide');story()};
-  $('mB').insertAdjacentHTML('beforeend',(S.boss?row('🛠 '+L('Админ','Admin'),L('Открыть','Open'),'oA'):'')+`<p id="ver">${L('Безумные Сани','Crazy Sleds')} · v${VER}</p>`);
+  $('mB').insertAdjacentHTML('beforeend',(S.boss?row('🛠 '+L('Админ','Admin'),L('Открыть','Open'),'oA'):'')+(cupLive?row('📊 '+L('Статистика','Statistics'),on(S.me.ok),'oT'):'')+row('🔒 '+L('Конфиденциальность и правила','Privacy and rules'),L('Читать','Read'),'oP')+`<p id="ver">${L('Безумные Сани','Crazy Sleds')} · v${VER}<br>© 2026 VugiSoft</p>`);
+  $('oP').onclick=legal;$('oN').onclick=()=>nickAsk(settings,settings);if($('oT'))$('oT').onclick=()=>{S.me.ok=!S.me.ok;save();if(S.me.ok)meSend().catch(()=>{});settings()};
   /* семь касаний по версии открывают админку */
   if(S.boss)$('oA').onclick=admin;$('ver').onclick=()=>{if(++verTaps>=7){verTaps=0;if(S.boss)admin();else admCode()}};
   const set=f=>()=>{f();save();audioStart();renderUI();settings()};
@@ -130,14 +138,14 @@ function renderUI(){
   $('coins').textContent=short(S.coins);$('gems').textContent=S.gems;$('lvl').textContent=S.level;$('fps').classList.toggle('hide',!S.fps);
   $('goal').innerHTML=`${tr(theme().name)}<br>⛰ ${theme().top0} → ${theme().top0-theme().len} ${L('м','m')}`;$('heroBtn').classList.toggle('ready',heroX().pts>0);$('heroLv').textContent=L('ур. ','lv. ')+heroX().lv;
   /* в пройденной главе навыки закреплены: покупать нельзя, чтобы не тратить монеты новой главы */
-  const free=isReplay();$('free').classList.toggle('hide',!free);$('free').innerHTML=free?L('Свободный заезд: просто катайся!<br>Монеты и алмазы в главе ','Free ride: just have fun!<br>Coins and gems are in chapter ')+S.max:'';
+  const free=isReplay();$('free').classList.toggle('hide',!free);$('free').innerHTML=free&&allDone()?L('🏁 Шахдаг пройден! Свободный заезд','🏁 Shahdag complete! Free ride')+(S.level===S.max?'<br>'+L('Здесь идут очки в турнир 🏆','Tournament points count here 🏆'):''):free?L('Свободный заезд: просто катайся!<br>Монеты и алмазы в главе ','Free ride: just have fun!<br>Coins and gems are in chapter ')+S.max:'';
   $('cards').innerHTML=UPS.map(([k,i,n])=>{const max=S.up[k]>=MAX_UP,cells=max?CELLS:S.part[k];
     return `<button class="card c-${k} ${free?'fix':max?'max':S.coins<cost(k)?'no':''}" data-u="${k}"><u>${L('ур.','lv.')} ${S.up[k]+1}</u><b>${i}</b>${tr(n)}<span class="bat">${[0,1,2,3,4].map(j=>`<i class="${j<cells?'on':''}"></i>`).join('')}</span><em>${free?'✓':max?L('МАКС','MAX'):'🪙 '+short(cost(k))}</em></button>`}).join('');
   $('cards').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,c=cost(k);if(isReplay()||S.up[k]>=MAX_UP||S.coins<c)return;const full=charge5(k);save();
     if(full){dressUp();styleSling();fanfare();say('🔋 '+tr(UPS.find(q=>q[0]===k)[2])+': '+L('уровень','level')+' '+(S.up[k]+1)+'! ✨')}else tone(500+S.part[k]*130,.14,'square',.05,900+S.part[k]*130);renderUI()});
   cupRibbon();
   $('townN').textContent='🐣 '+S.chicks;$('townBtn').classList.toggle('ready',VILLAGE.some(canBuild));
-  $('questBtn').classList.toggle('ready',questReady());$('gemN').textContent=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+L('на трассе: ','on the track: ')+[0,1].filter(i=>!gemTaken(i)).length+'/2';tickChest();
+  $('questBtn').classList.toggle('ready',questReady());$('gemN').innerHTML=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+L('на трассе: ','on the track: ')+[0,1].filter(i=>!gemTaken(i)).length+'/2 &nbsp;🐣 '+kidsLeft()+'/'+KIDS;tickChest();
 }
 function tickChest(){const left=S.chest+chestMs()-Date.now();$('chestT').textContent=left>0?fmt(left):L('открыть!','open!');$('chestBtn').classList.toggle('ready',left<=0)}
 setInterval(tickChest,1000);

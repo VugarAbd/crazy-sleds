@@ -191,3 +191,55 @@ h1{margin-top:calc(52px + env(safe-area-inset-top));font-size:34px;text-shadow:0
 .cr div b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cr small{margin:0}
 .cr.me{background:#d6f3da;outline:2px solid #39b54a}
+/* игроки, объявления, конфиденциальность */
+.adm .big{display:flex;gap:8px}
+.adm .big button{flex:1;min-height:52px;background:#39b54a;font-size:15px}
+.adm .gray{background:#5b7299}
+.adm ol{padding-left:20px;margin:8px 0;font-size:14.5px}
+.pl p{margin:6px 0;font-size:15px}
+.pl .demo{background:#d9483b;color:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px;text-align:center}
+.cup .demo{margin-top:6px}
+.pl .line input{flex:1;width:auto;min-width:0;font-size:13px}
+.pl .chips{margin:8px 0}
+.pl small{display:block;font-size:12.5px;line-height:1.4;color:#5a6780}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tl div{background:#fff1c9;border-radius:12px;padding:7px;text-align:center;line-height:1.2}
+.tl b{font-size:24px}
+.pl .mix{font-size:14px;text-align:center}
+.pl .pr{display:block;width:100%;text-align:left;background:#eef4fb;color:#22304c;margin:5px 0;padding:8px 12px;font-weight:400;line-height:1.35}
+.pl .pr b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .sum{padding:5px 0;font-size:15px}
+.pl .note{background:#d6f3da;border-radius:10px;padding:8px 10px;font-weight:700}
+.pl textarea{width:100%;border:2px solid #b9c8dd;border-radius:12px;padding:10px;font:16px/1.4 system-ui,sans-serif;color:#22304c;background:#fff;resize:none;margin-top:6px;-webkit-user-select:text;user-select:text}
+#mB .nws{background:#fff1c9;border-radius:12px;padding:12px;font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.lg{text-align:left;font-size:14.5px;line-height:1.5}
+.lg h3{font-size:15.5px}
+.lg .ml{overflow-wrap:anywhere;font-weight:700}
+.lg button{display:block;width:100%;min-height:46px;margin-top:16px;border-radius:12px;background:#d9483b;font-weight:800;font-size:15px}
+.lg button:disabled{background:#aab4c2}
+.lg small{display:block;text-align:center;margin-top:6px;color:#5a6780}
+#cupLaw{color:#2f5f9f;font-weight:700}
+#ios{position:fixed;inset:0;z-index:60;background:#0b1440;color:#22304c;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 18px calc(80px + env(safe-area-inset-bottom))}
+#ios .ib{background:#fff;border-radius:22px;padding:20px;max-width:380px;text-align:center;max-height:100%;overflow:auto}
+#ios img{width:76px;height:76px;border-radius:17px}
+#ios h2{font-size:21px;line-height:1.25;margin:10px 0}
+#ios ol{list-style:none;counter-reset:i;padding:0;margin:0 0 12px;text-align:left;font-size:16px;line-height:1.4}
+#ios li{counter-increment:i;display:flex;gap:10px;align-items:center;padding:7px 0}
+#ios li::before{content:counter(i);flex:none;width:30px;height:30px;border-radius:50%;background:#39b54a;color:#fff;font-weight:800;display:grid;place-items:center}
+#ios li:first-child:last-child::before{display:none}
+#ios svg{width:22px;height:22px;vertical-align:-4px;color:#2f7de0}
+#ios small{display:block;font-size:13.5px;line-height:1.4;color:#5a6780}
+#ios button{margin-top:12px;background:none;color:#5a6780;text-decoration:underline;font-size:15px;min-height:44px;padding:0 16px}
+#ios>i{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;font-style:normal;font-size:46px;line-height:1;color:#ffd95a;animation:ar 1s ease-in-out infinite alternate}
+#ios>i.up{bottom:auto;top:calc(8px + env(safe-area-inset-top));text-align:right;right:24px}
+@keyframes ar{to{transform:translateY(8px)}}
+@media(max-height:600px){#ios img{width:48px;height:48px}#ios h2{font-size:19px;margin:6px 0}#ios li{padding:4px 0;font-size:15px}}
+.nick #nkGo{display:block;width:100%;margin-top:6px}
+.nick #nkR{font-size:24px;padding:0 12px;background:#4f7fc0}
+.nick #nkS{font-size:14.5px;margin:8px 0;min-height:22px}
+.nick .no{color:#c23327;font-weight:700}
+.nick .yes{color:#23752e;font-weight:700}
+.nick button:disabled{opacity:.6}
+.nick u{color:#2f5f9f;font-weight:700}
+.join #cupGo{flex:1}
+.nick #nkB{display:block;width:100%;margin-top:6px;background:#5b7299}

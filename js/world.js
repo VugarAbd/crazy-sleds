@@ -89,13 +89,15 @@ function add(type,s,u,h=0,extra){
   if(type==='pine')g.scale.setScalar(.75);
   scene.add(g);items.push(o);return o;
 }
+/* собранная монета больше не появляется */
+const addCoin=(s,u,h=0)=>coinTaken(s)?null:add('coin',s,u,h);
 /* препятствия по высоте: ёлки растут не везде */
 const OBST=['rock','snowman','pine'], OBST_TOP=['rock','snowman','rock'];
 function feature(seg){
   if(seg.type==='cliff'&&!isReplay()){ /* монеты дугой там, где летит санки */
     const lip=seg.s0,u=R(-4,4),y0=TR.H(lip);
     const at=t=>[lip+34*t,y0-2.5*t-BAL.g/2*t*t+1]; /* дуга полёта на средней скорости */
-    for(let k=1;k<=3;k++){const[s,y]=at(k*.36);if(y>TR.H(s)+1.2){const o=add('coin',s,u);o.y=y;o.g.position.y=y}}
+    for(let k=1;k<=3;k++){const[s,y]=at(k*.36);if(y>TR.H(s)+1.2){const o=addCoin(s,u);if(o){o.y=y;o.g.position.y=y}}}
   }
   if(seg.type==='road'){ /* отара переходит дорогу */
     const s=(seg.s0+seg.s1)/2;
@@ -107,12 +109,13 @@ function feature(seg){
   }
 }
 /* монет мало: цепочка только на части участков и не длиннее трёх */
-function coinLine(s,u,n=4,gap=2.4,wave=1.2){if(isReplay()||hash(Math.round(s),3,TR.seed)>.36)return;n=Math.min(n,3);for(let i=0;i<n;i++)add('coin',s+i*gap,u+Math.sin(i)*wave,.9)}
-let ramps=[],chickN=0; /* не больше двух птенцов за заезд */
+function coinLine(s,u,n=4,gap=2.4,wave=1.2){if(isReplay()||hash(Math.round(s),3,TR.seed)>.36)return;n=Math.min(n,3);for(let i=0;i<n;i++)addCoin(s+i*gap,u+Math.sin(i)*wave,.9)}
+let ramps=[],chickN=0; /* птенцы главы стоят на своих местах: доля пути */
+const KID_AT=[.16,.38,.6,.82];
 /* трамплины редкие: один на отрезок, и не рядом с алмазами */
 const rampOk=s=>!ramps.some(r=>Math.abs(r-s)<RAMP.gap)&&!gemSpots.some(g=>g.i&&!gemTaken(g.i)&&Math.abs(g.s-9-s)<RAMP.gap);
 function putRamp(s,u){ramps.push(s);return add('ramp',s,u)}
-function rampAt(s,u){if(!rampOk(s)){coinLine(s,u);return}putRamp(s,u);if(!isReplay())for(let i=1;i<3;i++)add('coin',s+i*6,u,2.2)}
+function rampAt(s,u){if(!rampOk(s)){coinLine(s,u);return}putRamp(s,u);if(!isReplay())for(let i=1;i<3;i++)addCoin(s+i*6,u,2.2)}
 /* два алмаза на трассу: на 450 м в узком проходе и перед финишем в воздухе над трамплином. Взятый на этом уровне больше не появляется */
 let gemSpots=[];
 function findGemSpots(){
@@ -136,7 +139,7 @@ function populate(upTo){
     if(ramps.some(r=>s-r<16&&s-r>-9))continue; /* после трамплина есть место приземлиться */
     const rnd=mulberry(TR.seed+Math.round(s)*31),r=rnd(),u=(rnd()-.5)*14;
     const D=hardness(),hard=Math.min(1,.55+s/1800)*D,post=n=>add((altAt(s)<3000?OBST:OBST_TOP)[n*3|0],s,u);
-    if(!isReplay()&&chickN<2&&k!=='bridge'&&s>=(chickN?goalDist()*M*.55:280)){chickN++;add('ice',s+5.5,(rnd()-.5)*10);continue}
+    if(chickN<KIDS&&k!=='bridge'&&s>=goalDist()*M*KID_AT[chickN]){const i=chickN++;if(!kidTaken(i)){add('ice',s+5.5,(rnd()-.5)*10,0,{ki:i});continue}}
     if(k==='bridge'){coinLine(s,Math.sin(s*.11)*2.6,5,2.2,.3)}
     else if(TR.segAt(s+12).type==='bridge'){coinLine(s,0,3,2.6,.4)} /* перед мостом без препятствий */
     else if(k==='lake'){ /* озеро: проруби, объехать или перепрыгнуть */
@@ -144,7 +147,7 @@ function populate(upTo){
     else if(S.level>1&&(k==='slope'||k==='village'||k==='field'||k==='climb')&&rnd()<.08+.03*Math.min(3,S.level-2))add('boulder',s,0,{base:rnd()*6.28});
     else if(k==='bumps'){ /* кочки: санки подпрыгивают */
       const q=(rnd()-.5)*11;add('mound',s,q);if(rnd()<.55)add('mound',s+5,q>0?q-R(5,7):q+R(5,7));
-      if(r<.12){if(!isReplay())add('coin',s+5,q,2)}else if(r>1-.16*D&&s>90)add('rock',s+8,(rnd()-.5)*12)}
+      if(r<.12){addCoin(s+5,q,2)}else if(r>1-.16*D&&s>90)add('rock',s+8,(rnd()-.5)*12)}
     else if(k==='forest'){ /* лес: брёвна и ёлки прямо на пути */
       if(r<.25*D)add('pine',s,u*.9);else if(r<.39*D)add('log',s,(rnd()-.5)*9);else coinLine(s,u*.7,5,2.1,2.2)}
     else if(k==='village'){

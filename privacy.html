@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Безумные Сани: конфиденциальность и правила</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;background:#eef4fb;color:#22304c;font:17px/1.55 system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 18px 60px}
+h1{font-size:26px;line-height:1.2;margin:0 0 14px}h3{font-size:18px;margin:22px 0 4px}p{margin:0}
+nav{display:flex;gap:8px;margin-bottom:22px}
+button,nav a{font:700 15px system-ui,sans-serif;border:0;border-radius:10px;padding:11px 16px;background:#2f5f9f;color:#fff;text-decoration:none}
+.ml{overflow-wrap:anywhere}
+</style>
+</head>
+<body><main><nav><button id="l">English</button><a href="./">Играть</a></nav><h1 id="h"></h1><div id="t"></div></main>
+<script src="js/legal.js"></script>
+<script>
+let en=!/^(ru|az|uk|be|kk)/.test(navigator.language||'ru');
+const show=()=>{document.documentElement.lang=en?'en':'ru';document.getElementById('l').textContent=en?'Русский':'English';document.querySelector('nav a').textContent=en?'Play':'Играть';
+  document.getElementById('h').textContent=en?'Crazy Sleds: privacy and rules':'Безумные Сани: конфиденциальность и правила';
+  document.getElementById('t').innerHTML=LEGAL[en?'en':'ru'].replace(LEGAL_MAIL.slice(8),`<a href="${LEGAL_MAIL}">${LEGAL_MAIL.slice(8)}</a>`)};
+document.getElementById('l').onclick=()=>{en=!en;show()};show();
+</script></body>
+</html>

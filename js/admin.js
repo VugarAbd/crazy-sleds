@@ -15,17 +15,19 @@ function admKeep(){try{localStorage.setItem(UNDO,JSON.stringify(S))}catch(e){}}
 function admLoad(o){for(const k in S)delete S[k];Object.assign(S,fresh(),o);save()}
 /* сделать главу n текущей: все до неё пройдены, все после неё закрыты */
 function admChapter(n){
-  S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,ghost:S.ghost};
+  S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,took:S.took,ghost:S.ghost};
   for(const k in S.ch)if(+k>n)delete S.ch[k];
   const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),mine||{});
 }
 function admin(){
-  const again=!!$('mB').querySelector('.adm')&&!$('modal').classList.contains('hide'),top=again?$('mB').scrollTop:0;if(!again)admAsk='';
+  const again=!!$('mB').querySelector('.adm:not(.pl)')&&!$('modal').classList.contains('hide'),top=again?$('mB').scrollTop:0;if(!again)admAsk='';
   let undo=null;try{undo=localStorage.getItem(UNDO)}catch(e){}
   const h=heroX(),step=(id,name,v)=>`<div class="line"><span>${name}</span><button data-m="${id}" aria-label="− ${name}">−</button><b>${v}</b><button data-a="${id}" aria-label="+ ${name}">+</button></div>`,
     num=(id,name)=>`<div class="line"><span>${name}</span><input id="adm-${id}" data-n="${id}" type="number" inputmode="numeric" min="0" value="${S[id]}"></div>`,
     wide=(id,name,bad)=>`<button class="wide ${bad?'bad':''}" data-w="${id}">${admAsk===id?L('Точно? Нажми ещё раз','Sure? Tap again'):name}</button>`;
   modal('🛠 '+L('Админ','Admin'),`<div class="adm">
+    <div class="big"><button id="admPl">👥 ${L('Игроки','Players')}</button><button id="admNw">📢 ${L('Объявление','Message')}</button></div>
+    <h3>${L('Мой прогресс на этом телефоне','My progress on this phone')}</h3>
     <h3>${L('Текущая глава','Current chapter')}</h3><small>${L('Все до неё станут пройденными, все после закроются','All before it become passed, all after it close')}</small>
     <div class="chips">${WORLDS.map((w,i)=>`<button data-g="${i+1}" class="${i+1===S.max?'cur':''}">${i+1}</button>`).join('')}</div>
     <h3>${L('Навыки в главе ','Skills in chapter ')+S.level}</h3>${UPS.map(([k,i,n])=>step('up-'+k,i+' '+tr(n),S.up[k]+1)).join('')}
@@ -35,7 +37,7 @@ function admin(){
     <h3>${L('Ящик и задания','Chest and quests')}</h3>${wide('chest',L('Открыть ящик сейчас','Make the chest ready'))}${wide('quest',L('Новые задания','New quests'))}
     <h3>${L('Весь прогресс','All progress')}</h3>${wide('all',L('Сбросить всё, как новый игрок','Reset everything, like a new player'),1)}
     <button class="wide" data-w="undo" ${undo?'':'disabled'}>↩️ ${L('Вернуть, как было до сброса','Undo the last reset')}</button>${wide('hide',L('Спрятать админку','Hide admin'))}</div>`);
-  $('mB').scrollTop=top;
+  $('mB').scrollTop=top;$('admPl').onclick=()=>{sfx.gem();plGate(players)};$('admNw').onclick=()=>{sfx.gem();plGate(newsEdit)};
   const done=()=>{save();toMenu();admin()},all=(q,f)=>$('mB').querySelectorAll(q).forEach(b=>b.onclick=()=>{sfx.coin();f(b)});
   const shift=(id,d)=>{const h=heroX();
     if(id==='pts')h.pts=Math.max(0,h.pts+d);
@@ -49,8 +51,8 @@ function admin(){
   all('[data-w]',b=>{const w=b.dataset.w;
     if(w==='chap')sure(w,()=>Object.assign(S,blank()));
     else if(w==='hero')sure(w,()=>{delete S.hx[S.hero]});
-    else if(w==='all')sure(w,()=>admLoad({rules:4,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,boss:true,story:S.story,cup:S.cup}));
-    else if(w==='undo'){const now=JSON.stringify(S);const cp=S.cup;admLoad(JSON.parse(undo));S.cup=cp;try{localStorage.setItem(UNDO,now)}catch(e){}S.boss=true;admAsk='';done()}
+    else if(w==='all')sure(w,()=>admLoad({rules:4,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,boss:true,story:S.story,cup:S.cup,me:S.me,nick:S.nick}));
+    else if(w==='undo'){const now=JSON.stringify(S);const cp=S.cup,me=S.me,nk=S.nick;admLoad(JSON.parse(undo));S.cup=cp;S.me=me;S.nick=nk;try{localStorage.setItem(UNDO,now)}catch(e){}S.boss=true;admAsk='';done()}
     else if(w==='chest'){S.chest=0;admAsk='';done()}
     else if(w==='quest'){S.day='';S.week=-1;admAsk='';done()}
     else if(w==='hide'){S.boss=false;save();settings()}});

@@ -5,3 +5,5 @@
 Играть: https://vugarabd.github.io/crazy-sleds/
 
 Сделал Vugi (VugiSoft). Игра открывается с `index.html`, сборка не нужна. Номер версии: `VER` в `js/config.js`.
+
+© 2026 VugiSoft. Все права защищены. [Конфиденциальность и правила](https://vugarabd.github.io/crazy-sleds/privacy.html). Внутри three.js (MIT).

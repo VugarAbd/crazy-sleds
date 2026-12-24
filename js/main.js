@@ -124,7 +124,7 @@ function launch(){
   targetU=side*5.5; /* оттянул влево — летит чуть вправо */
   Object.assign(pull,{snap:0,snapX:-pull.x,snapZ:-z});
   run={s:-z,u:pull.x,y:0,vy:0,air:false,jumpT:0,airSum:0,v:(30+S.up.sling*3)*(.5+.5*power)*(perfect?1.08:1),vx:side*9,flip:0,spin:0,tumble:0,crash:0,turbo:0,charges:1,gauge:0,refilled:false,brake:0,shield:S.hero==='bip'?1:0,
-    nudge:false,lives:maxLives(),safe:0,dead:0,near:0,nearCoins:0,combo:0,comboT:0,top:0,t:0,picked:0,gems:0,got:0,flips:0,jumps:0,saved:0,flocks:0,won:false,road:null,roadHit:false,airShow:0,passed:false,on:null};
+    nudge:false,lives:maxLives(),safe:0,dead:0,near:0,nearCoins:0,combo:0,comboT:0,top:0,t:0,picked:0,took:[],gems:0,got:0,flips:0,jumps:0,saved:0,flocks:0,won:false,road:null,roadHit:false,airShow:0,passed:false,on:null};
   $('rocket').classList.remove('nudge');paused=false;runBlend=0;camAir=0;camSlope=-.02;camFloor=TR.H(0)+3.2;lookY=camLook.y;camY=camPos.y;aimFrom.copy(camPos);aimLook.copy(camLook);
   show('run');ghostStart();turboUI();livesUI();sfx.launch();progressUI();
   powder(0,.5,z,30,7,6,run.v*.3,1.3);
@@ -263,10 +263,10 @@ function collide(u,dt){
     const du=Math.abs(it.u-u.u),h=u.y-it.y;
     if(it.type==='coin'||it.type==='gem'){
       if(du<1.8&&Math.abs(it.y-(u.y+.8))<2.3){
-        if(it.type==='coin'){u.picked++;sfx.coin();emit(x,it.y,-it.s,0,2,-u.v*.8,.9,.25,0xffd23f,0,.5)}else{u.gems++;u.got|=1<<it.gi;sfx.gem();say(L('💎 Алмаз!','💎 Gem!'))}
+        if(it.type==='coin'){u.picked++;u.took.push(Math.round(it.s));sfx.coin();emit(x,it.y,-it.s,0,2,-u.v*.8,.9,.25,0xffd23f,0,.5)}else{u.gems++;u.got|=1<<it.gi;sfx.gem();say(L('💎 Алмаз!','💎 Gem!'))}
         removeItem(i)}}
     else if(it.type==='ice'){if(du<1.8&&h<2){
-      u.saved++;S.chicks++;save();fanfare();burst(x,it.y+.8,-it.s,[0x8fdcff,0xffffff],22,u.v*.6);say(u.saved%2?L('🐣 Птенец спасён!','🐣 Chick rescued!'):L('🐣 Ещё один!','🐣 One more!'));removeItem(i);addPassenger()}}
+      u.saved++;S.chicks++;S.got|=4<<it.ki;save();fanfare();burst(x,it.y+.8,-it.s,[0x8fdcff,0xffffff],22,u.v*.6);say(u.saved%2?L('🐣 Птенец спасён!','🐣 Chick rescued!'):L('🐣 Ещё один!','🐣 One more!'));removeItem(i);addPassenger()}}
     else if(RADIUS[it.type]){
       const tall=it.type==='log'?1.15:it.type==='hole'?.6:1.9,r=RADIUS[it.type];
       if(du<r&&h<tall&&h>-2){
@@ -295,7 +295,7 @@ function collide(u,dt){
 function end(){
   const u=run,m=Math.max(0,Math.floor(u.s/M)),won=u.lives>0&&m>=goalDist(),top=kmh(u.top);st='finish';finishT=0;drag=null;u.turbo=0;u.crash=u.lives<=0?99:0;u.air=false;u.safe=0;
   u.y=TR.H(u.s)+(u.on?u.on.h:0);rider.position.y=u.y;tilt.rotation.x=Math.atan(TR.slope(u.s));spin.rotation.set(0,0,0);
-  const lines=[[L('Дистанция ','Distance ')+m+L(' м',' m'),m*.15],[L('Монеты на трассе: ','Coins on the track: ')+u.picked,u.picked*4],[L('Прыжки: ','Jumps: ')+u.jumps,u.jumps*12],
+  const lines=[[L('Дистанция ','Distance ')+m+L(' м',' m'),m*payM()],[L('Монеты на трассе: ','Coins on the track: ')+u.picked,u.picked*BAL.payC],[L('Прыжки: ','Jumps: ')+u.jumps,u.jumps*12],
     [L('Сальто: ','Flips: ')+u.flips,u.flips*30],[L('Полёт ','Air time ')+u.airSum.toFixed(1)+L(' с',' s'),u.airSum*10],[L('Макс. скорость ','Top speed ')+top+L(' км/ч',' km/h'),Math.max(0,top-50)*.6],[L('Впритирку: ','Close calls: ')+u.near,u.nearCoins],[L('Отары без удара: ','Flocks dodged: ')+u.flocks,u.flocks*25],[L('Спасено птенцов: ','Chicks rescued: ')+u.saved,u.saved*20]].filter(l=>l[1]>=1);
   const mult=(1+S.up.income*.2)*(1+bl('igloo')*.1)*luckMult(),first=!S.done.includes(S.level),free=isReplay();let extra=0,coins=Math.round(lines.reduce((a,l)=>a+Math.round(l[1]),0)*mult);
   let gems=u.gems;const notes=[];
@@ -307,10 +307,11 @@ function end(){
   /* опыт героя остаётся навсегда; свободный заезд его не даёт */
   if(!free){const xp=runXp(m,u,won),ups=gainXp(xp);
     notes.push(`⭐ ${heroName()}: +${xp} ${L('опыта','XP')}${ups?'<br><b>'+L('Новый уровень героя: ','Hero level up: ')+heroX().lv+'! '+L('Прокачай его в 🎭','Upgrade in 🎭')+'</b>':''}`)}
-  S.got|=u.got; /* алмаз с трассы берётся один раз за главу */
-  if(free){coins=extra=0;const keep=notes.filter(n=>n.startsWith('🤖'));notes.length=0;notes.push(...keep);notes.push(L('🎿 Свободный заезд: здесь ты уже всё собрал.<br>Монеты и алмазы в главе ','🎿 Free ride: you have collected everything here.<br>Coins and gems are in chapter ')+S.max)}
-  coins+=extra;S.coins+=coins;S.gems+=gems;S.runs=(S.runs||0)+1;
-  if(!free){const t=cupRun(m,lines.reduce((a,l)=>a+Math.round(l[1]),0));if(t)notes.push(t)}
+  S.got|=u.got;if(!free)S.took=[...new Set([...S.took,...u.took])]; /* всё с трассы берётся один раз за главу */
+  if(free){coins=extra=0;const keep=notes.filter(n=>n.startsWith('🤖'));notes.length=0;notes.push(...keep);notes.push(allDone()?L('🎿 Свободный заезд: Шахдаг пройден, всё собрано!','🎿 Free ride: Shahdag complete, everything collected!'):L('🎿 Свободный заезд: здесь ты уже всё собрал.<br>Монеты и алмазы в главе ','🎿 Free ride: you have collected everything here.<br>Coins and gems are in chapter ')+S.max)}
+  coins+=extra;S.coins+=coins;S.gems+=gems;S.runs=(S.runs||0)+1;meRun();
+  /* турнир: самая дальняя глава. Когда пройдены все, это последняя, иначе лучшим игрокам негде соревноваться */
+  if(S.level===S.max){const t=cupRun(m,lines.reduce((a,l)=>a+Math.round(l[1]),0)-Math.round(m*payM())+Math.round(m*.15)-u.picked*(BAL.payC-4)); /* в турнире цена метра и монеты прежняя */if(t)notes.push(t)}
   if(!free)progress({dist:m,coins:u.picked,flips:u.flips,jumps:u.jumps,runs:1,far:m,gems:u.gems,speed:top,rescue:u.saved,sheep:u.flocks,near:u.near,levels:won?1:0});
   const passed=S.level;
   if(won&&first){ /* глава пройдена впервые: открываем следующую, её навыки с нуля. Пройденная остаётся как есть */
