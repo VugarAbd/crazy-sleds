@@ -61,7 +61,10 @@ async function cupSend(){
     if(d&&q.sent&&d.n>=q.sent.to)cut(q.pend,q.sent); /* прошлый раз запись дошла, а ответ потерялся */
     q.sent=null;save();if(d&&!q.pend.n&&!q.dirty)return;
   }
-  const b=q.base,p={...q.pend},m=b.m+p.m,c=b.c+p.c,n=b.n+p.n,i=v=>({integerValue:String(v)}),nick=q.nick;
+  const b=q.base,p={...q.pend};
+  /* база берёт не больше 40 заездов за раз: долго катался без сети — остальное уйдёт следом */
+  if(p.n>40){const k=40/p.n;p.m=Math.floor(p.m*k);p.c=Math.floor(p.c*k);p.n=40}
+  const m=b.m+p.m,c=b.c+p.c,n=b.n+p.n,i=v=>({integerValue:String(v)}),nick=q.nick;
   q.sent={...p,to:p.n?n:1e9};q.base=null;save();
   await cupCall(`${FS}${FDOC}:commit`,{writes:[{update:{name:path,fields:{name:{stringValue:nick},h:{stringValue:S.hero},m:i(m),c:i(c),s:i(m+c),n:i(n)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]});
   q.base={m,c,n};cut(q.pend,p);q.sent=null;if(q.nick===nick)q.dirty=false;save();cupList=null;

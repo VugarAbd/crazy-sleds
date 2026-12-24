@@ -11,7 +11,7 @@ let meTouch=Date.now(),meSent=0,meBusy=false,news=null;
 const fStr=v=>({stringValue:String(v)}),fInt=v=>({integerValue:String(Math.round(v))}),fBool=v=>({booleanValue:!!v});
 const NOW_T=k=>({fieldPath:k,setToServerValue:'REQUEST_TIME'});
 /* строка базы → обычный объект */
-const fRow=d=>{const o={id:d.name.split('/').pop()};for(const k in d.fields||{}){const v=d.fields[k];o[k]=v.integerValue!==undefined?+v.integerValue:v.timestampValue?Date.parse(v.timestampValue):v.stringValue!==undefined?v.stringValue:v.booleanValue}return o};
+const fRow=d=>{const o={id:d.name.split('/').pop()};for(const k in d.fields||{}){const v=d.fields[k];o[k]=v.integerValue!==undefined?+v.integerValue:v.timestampValue?Date.parse(v.timestampValue):v.stringValue!==undefined?v.stringValue:v.booleanValue}for(const k of['sec','n','ch','m','c','s','z','till'])if(k in o)o[k]=+o[k]||0;return o};
 /* нет такой строки или нельзя смотреть (старые правила базы) → null; нет сети → ошибка */
 async function dbGet(path){try{return fRow(await cupCall(FS+FDOC+'/'+path))}catch(e){if(e.code===404||e.code===403)return null;throw e}}
 const dbCommit=writes=>cupCall(`${FS}${FDOC}:commit`,{writes});
@@ -28,7 +28,7 @@ async function meSend(){
     await cupLogin();const uid=cupMe().uid;let first=false;
     if(q.uid!==uid){const d=await dbGet('users/'+uid);if(d){q.sec=Math.max(q.sec,d.sec);q.n=Math.max(q.n,d.n);q.uid=uid}else first=true}
     if(!S.me.ok||S.me!==q)return;
-    const fields={name:fStr(S.nick.v),sec:fInt(q.sec),n:fInt(q.n),ch:fInt(S.max),v:fStr(VER),p:fStr(mePlat())};
+    const fields={name:fStr(S.nick.v),sec:fInt(q.sec),n:fInt(q.n),ch:fInt(S.max),v:fStr(VNAME),p:fStr(mePlat())};
     await dbCommit([{update:{name:`${FDOC}/users/${uid}`,fields},updateMask:{fieldPaths:Object.keys(fields)},updateTransforms:first?[NOW_T('f'),NOW_T('t')]:[NOW_T('t')],currentDocument:{exists:!first}}]);
     q.uid=uid;meSent=Date.now();save();
   }catch(e){if(e.code===404)q.uid='';throw e}finally{meBusy=false}

@@ -4,7 +4,7 @@
 let plList=null,plSort='t',plAsk='',plTotal=0;
 const DAY=864e5,PL_MAX=500;
 const plDemo=()=>[['Аркадий','apk',4380,61,5,.02,6],['Снежок','iphone',2650,38,4,.2,5],['','apk',610,9,1,.4,1],['Бип-2','web',1900,27,3,1.6,6],['Лавина','apk',5400,80,5,3,20],['','iphone',95,2,1,9,9]]
-  .map(([name,p,sec,n,ch,t,f],i)=>({id:'demo'+i*37,name,p,sec,n,ch,v:VER,t:Date.now()-t*DAY,f:Date.now()-f*DAY,row:name?{m:n*400,c:n*300,s:n*700,n,name}:null}));
+  .map(([name,p,sec,n,ch,t,f],i)=>({id:'demo'+i*37,name,p,sec,n,ch,v:VNAME,t:Date.now()-t*DAY,f:Date.now()-f*DAY,row:name?{m:n*400,c:n*300,s:n*700,n,name}:null}));
 const plName=r=>r.name||(r.row&&r.row.name)||L('Гость ','Guest ')+([...r.id].reduce((a,c)=>(a*31+c.charCodeAt(0))%9000,7)+1000);
 const plTime=s=>{const m=Math.round(s/60);return m<60?`${m} ${L('мин','min')}`:`${Math.floor(m/60)} ${L('ч','h')} ${m%60} ${L('мин','min')}`};
 /* дни считаем по Баку, как и турнир */
@@ -50,20 +50,23 @@ async function plLoad(){
   /* в турнире, но статистику не разрешил: видны только очки. Забаненные без строки тоже остаются в списке, иначе их не разбанить */
   for(const r of rows){const u=by[r.id]||(by[r.id]={id:r.id,none:true,t:r.t,f:0,n:r.n,sec:0,name:''});u.row=r}
   /* выбрал ник, а статистику не разрешил: видно только, что такой игрок есть */
-  for(const m of names){const u=by[m.uid]||(by[m.uid]={id:m.uid,none:true,t:m.t,f:0,n:0,sec:0,name:''});u.key=m.id;if(!u.name&&!mods.some(x=>x.id===m.uid&&x.nick===m.nick))u.name=m.nick}
+  for(const m of names){const u=by[m.uid]||(by[m.uid]={id:m.uid,none:true,t:m.t,f:m.t,n:0,sec:0,name:''});if(u.none&&!u.f)u.f=m.t;u.key=m.id;if(!u.name&&!mods.some(x=>x.id===m.uid&&x.nick===m.nick))u.name=m.nick}
   for(const m of mods){const u=by[m.id]||(m.ban?by[m.id]={id:m.id,none:true,t:m.t,f:0,n:0,sec:0,name:''}:null);if(u)u.mod=m}
+  /* чужой ник в таблице или очков больше, чем можно наездить: повод посмотреть, а не приговор */
+  const own={};for(const m of names)own[m.id]=m.uid;
+  for(const u of Object.values(by)){const w=u.row,o=w&&own[nickKey(w.name)];u.odd=w?(o&&o!==u.id?L('Ник занят другим игроком','This nickname belongs to another player'):w.n&&w.s/w.n>2400?L('Слишком много очков за заезд','Too many points per ride'):''):''}
   plList=Object.values(by);
 }
 const players=async()=>{await plLoad();if(plOpen())plDraw()};
 function plDraw(){
-  const l=plList,now=cupNow(),st=l.filter(r=>!r.none),cnt=f=>st.filter(f).length,tile=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
+  const l=plList,now=cupNow(),st=l.filter(r=>!r.none),cnt=f=>l.filter(f).length,tile=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
   const sorts=[['t',L('Недавно','Recent')],['sec',L('Минуты','Minutes')],['n',L('Заезды','Rides')]];
   l.sort((a,b)=>(b[plSort]||0)-(a[plSort]||0));
   plShow('👥 '+L('Игроки','Players'),`<div class="tl">${tile(l.length+(l.length>=PL_MAX?'+':''),L('всего','total'))}${tile(cnt(r=>plDay(r.t)===plDay(now)),L('сегодня','today'))}${tile(cnt(r=>r.t>now-7*DAY),L('за 7 дней','7 days'))}${tile(cnt(r=>r.f>now-7*DAY),L('новых за 7 дней','new, 7 days'))}</div>
     <p class="mix">${Object.keys(PLAT).map(p=>plPlat(p)+': <b>'+cnt(r=>r.p===p)+'</b>').join(' &nbsp; ')}<br>${L('Всего накатали','Played in total')}: <b>${plTime(st.reduce((a,r)=>a+r.sec,0))}</b></p>
     <div class="chips">${sorts.map(([k,n])=>`<button data-o="${k}" class="${k===plSort?'cur':''}">${n}</button>`).join('')}</div>
-    ${l.map((r,i)=>`<button class="pr" data-r="${i}"><b>${r.mod&&r.mod.ban?'🚫 ':''}${cupEsc(plName(r))}</b><small>${r.none?(r.row?L('только турнир','tournament only'):L('статистику не разрешил','statistics not allowed')):`${plTime(r.sec)} · ${L('глава','chapter')} ${r.ch}`} · ${r.n} ${L(plural(r.n,'заезд','заезда','заездов'),r.n===1?'ride':'rides')}<br>${r.none?'':plPlat(r.p)+' · '}${plWhen(r.t)}</small></button>`).join('')||`<p>${L('Пока никого.','Nobody yet.')}</p>`}
-    <small>${L('Минуты и главы видны у тех, кто разрешил статистику. Кто ни разу не открыл игру с интернетом, не виден.','Minutes and chapters are shown for those who allowed statistics. Players who never went online are not shown.')}</small>
+    ${l.map((r,i)=>`<button class="pr" data-r="${i}"><b>${r.mod&&r.mod.ban?'🚫 ':''}${r.odd?'⚠️ ':''}${r.id===cupMe().uid?'👑 ':''}${cupEsc(plName(r))}</b><small>${r.none?(r.row?L('только турнир','tournament only'):L('минуты скрыты','minutes hidden')):`${plTime(r.sec)} · ${L('глава','chapter')} ${r.ch}`} · ${r.n} ${L(plural(r.n,'заезд','заезда','заездов'),r.n===1?'ride':'rides')}<br>${r.none?'':plPlat(r.p)+' · '}${plWhen(r.t)}</small></button>`).join('')||`<p>${L('Пока никого.','Nobody yet.')}</p>`}
+    <small>${L('Минуты, главы и телефон видны у тех, кто ответил «Можно» на вопрос про статистику. Вопрос приходит после первого заезда. Кто ни разу не открыл игру с интернетом, не виден.','Minutes, chapters and device are shown for those who answered “Yes” to the statistics question. It comes after the first ride. Players who never went online are not shown.')}</small>
     <button class="wide" id="plRe">🔄 ${L('Обновить','Refresh')}</button>${plBack('admin')}`);
   $('plRe').onclick=()=>plGate(players);
   $('mB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{plSort=b.dataset.o;sfx.coin();plDraw()});
@@ -73,11 +76,12 @@ function plDraw(){
 function plCard(r,note=''){
   const w=r.row,ban=!!(r.mod&&r.mod.ban),nick=r.name||(w&&w.name)||'',line=(a,b)=>`<div class="sum"><span>${a}</span><b>${b}</b></div>`,
     btn=(id,t,bad)=>`<button class="wide ${bad?'bad':''}" data-w="${id}">${plAsk===id?L('Точно? Нажми ещё раз','Sure? Tap again'):t}</button>`;
-  plShow((ban?'🚫 ':'')+plName(r),`${r.none?`<p>${L('Статистику не разрешил, минут и главы не видно.','Did not allow statistics, minutes and chapter are hidden.')}</p>`:line(L('Играл','Played'),plTime(r.sec))+line(L('Заездов','Rides'),r.n)+line(L('Самая дальняя глава','Furthest chapter'),r.ch)+line(L('Устройство','Device'),plPlat(r.p))+line(L('Версия игры','Game version'),cupEsc(r.v))+line(L('Первый раз','First seen'),plWhen(r.f))}
+  const boss=!cupDemo&&r.id===cupMe().uid;
+  plShow((ban?'🚫 ':'')+(boss?'👑 ':'')+plName(r),`${r.odd?`<p class="demo">⚠️ ${r.odd}</p>`:''}${r.none?`<p>${L('Пока не разрешил статистику: минут, главы и телефона не видно.','Did not allow statistics, minutes and chapter are hidden.')}</p>`:line(L('Играл','Played'),plTime(r.sec))+line(L('Заездов','Rides'),r.n)+line(L('Самая дальняя глава','Furthest chapter'),r.ch)+line(L('Устройство','Device'),plPlat(r.p))+line(L('Версия игры','Game version'),cupEsc(r.v))+line(L('Первый раз','First seen'),plWhen(r.f))}
     ${line(L('Последний раз','Last seen'),plWhen(r.t))}${w?line(L('Турнир недели','Weekly tournament'),`${w.s} = ${w.m} ${L('м','m')} + ${w.c} 🪙`)+line(L('Заездов в турнире','Tournament rides'),w.n):''}
     ${note?`<p class="note">${note}</p>`:''}<h3>${L('Действия','Actions')}</h3>
     ${nick&&nick!=='Игрок'?btn('nick','✏️ '+L('Убрать ник','Remove nickname')):''}${w&&w.s?btn('zero','0️⃣ '+L('Обнулить очки недели','Reset weekly points')):''}
-    ${ban?btn('unban','✅ '+L('Разбанить','Unban')):btn('ban','🚫 '+L('Забанить в турнире','Ban from the tournament'),1)}${btn('del','🗑 '+L('Удалить из списка','Delete from the list'),1)}
+    ${boss?`<p>${L('Это ты, хозяин. Забанить тебя нельзя.','This is you, the owner. You cannot be banned.')}</p>`:''}${boss?'':ban?btn('unban','✅ '+L('Разбанить','Unban')):btn('ban','🚫 '+L('Забанить в турнире','Ban from the tournament'),1)}${boss?'':btn('del','🗑 '+L('Удалить из списка','Delete from the list'),1)}
     <small>${L('Бан убирает из турнира и таблицы. Кататься самому игрок сможет.','A ban removes the player from the tournament and the table. They can still ride on their own.')} ${L('«Удалить» стирает строку и освобождает ник: нужно, если человек сменил телефон.','“Delete” removes the row and frees the nickname: for someone who changed phones.')}</small>${plBack('players')}`);
   $('mB').querySelectorAll('[data-w]').forEach(b=>b.onclick=async()=>{const id=b.dataset.w;sfx.coin();
     if(plAsk!==id&&id!=='unban'){const y=$('mB').scrollTop;plAsk=id;plCard(r);$('mB').scrollTop=y;return}
