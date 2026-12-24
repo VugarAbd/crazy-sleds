@@ -1,0 +1,142 @@
+'use strict';
+/* ---------- окна: задания, герои, деревня, настройки, меню ---------- */
+let onClose=null,bt=0;
+function modal(t,html,cb){$('modal').classList.remove('must');$('mT').textContent=t;$('mB').innerHTML=html;$('modal').classList.remove('hide');onClose=cb||null}
+$('mOk').onclick=()=>{$('modal').classList.add('hide');const c=onClose;onClose=null;if(c)c();renderUI()};
+function say(t){const b=$('bubble');b.textContent=t||tr(LINES[S.hero][Math.random()*LINES[S.hero].length|0]);b.classList.remove('hide');clearTimeout(bt);bt=setTimeout(()=>b.classList.add('hide'),1300)}
+/* окно без кнопки «ОК»: закрыть можно только одним из ответов */
+function ask(title,html,options,pick){
+  modal(title,html+`<div class="choice">${options.map((o,i)=>`<button data-a="${i}">${o}</button>`).join('')}</div>`);
+  $('modal').classList.add('must');
+  $('mB').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('modal').classList.add('hide');$('modal').classList.remove('must');sfx.gem();pick(+b.dataset.a)});
+}
+/* шутка после нескольких заездов: спрашиваем один раз, настоящих денег и усложнения нет */
+const ASK_AFTER=4;
+function askLike(){
+  ask(L('Понравилась игра?','Do you like the game?'),L('<p>Ответь честно 🙂</p>','<p>Be honest 🙂</p>'),[L('Да','Yes'),L('Нет','No')],a=>{
+    if(a===0)ask(L('Сделай донат до 5 манат 😊','Donate up to 5 manat 😊'),L('<p>Сколько не жалко?</p>','<p>How much can you spare?</p>'),['1','2','3','4','5'],()=>{S.liked=true;save();showChest(true)});
+    else{S.liked=true;save();modal(L('Тебя ждёт трудная игра! 😈','A hard game awaits you! 😈'),L('<p>(шутка)</p><p>В следующий раз подумай заранее 😉</p>','<p>(joke)</p><p>Next time, think ahead 😉</p>'),menuPopups)}
+  });
+}
+const short=n=>n<10000?String(n):(n/1000).toFixed(1).replace('.',L(',','.'))+'K';
+const plural=(n,a,b,c)=>S.lang==='en'?(n===1?a:c):n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
+const hush=()=>$('bubble').classList.add('hide');
+const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+/* номер дня по местному времени; неделя начинается в понедельник */
+const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5), weekNo=()=>Math.floor((dayNo()+3)/7);
+const pick3=o=>Object.keys(o).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+function daily(){
+  let changed=false;
+  if(S.week!==weekNo()||S.wq.some(q=>!WEEKLY[q.id])){S.week=weekNo();S.wbonus=false;S.wq=pick3(WEEKLY).map(id=>({id,n:WEEKLY[id][1],p:0,got:false}));changed=true}
+  if(S.day!==today()||S.quests.some(q=>!QUESTS[q.id])){S.day=today();S.bonus=false;changed=true;
+    S.quests=pick3(QUESTS).map(id=>({id,n:id==='far'?Math.max(300,Math.round(S.best*.9/10)*10):id==='speed'?Math.max(70,Math.min(90,S.speed)):QUESTS[id][1],p:0,got:false}))}
+  if(changed)save();
+}
+function progress(r){daily();for(const q of[...S.quests,...S.wq]){const v=r[q.id]||0;q.p=Math.min(q.n,q.id==='far'||q.id==='speed'?Math.max(q.p,v):q.p+v)}}
+const questPay=n=>Math.round(n*(1+(S.max-1)*.15)*(1+bl('light')*.2)/5)*5;
+const questReady=()=>[...S.quests,...S.wq].some(q=>!q.got&&q.p>=q.n);
+function quests(){
+  daily();
+  const row=(q,i,T,key,pay)=>{const d=T[q.id][2]||1,f=v=>d>1?(v/d).toFixed(v%d?1:0).replace('.',L(',','.')):v,w=Math.floor(q.p/q.n*100);
+    return `<div class="row"><div>${tr(T[q.id][0]).replace('{n}',f(q.n))}<br><b>${f(d>1?Math.floor(q.p/100)*100:q.p)}/${f(q.n)}</b><div class="bar"><i style="width:${w}%"></i></div></div>
+    <button data-${key}="${i}" ${q.got||q.p<q.n?'disabled':''}>${q.got?'✓':'🪙 '+questPay(pay)}</button></div>`};
+  const left=7-(dayNo()+3)%7,all=(n,done)=>`<p class="all">${done?'✅':'🎁'} ${L('Все три','All three')}: <b>💎 ${n}</b></p>`;
+  const top=$('mB').scrollTop,again=!$('modal').classList.contains('hide');
+  modal(L('Задания','Quests'),`<h3>${L('Сегодня','Today')}</h3>`+S.quests.map((q,i)=>row(q,i,QUESTS,'q',PAY.day)).join('')+all(PAY.dayGems,S.bonus)+
+    `<h3>${L('На этой неделе','This week')}</h3><small>${L('Осталось дней','Days left')}: ${left}</small>`+S.wq.map((q,i)=>row(q,i,WEEKLY,'w',PAY.week)).join('')+all(PAY.weekGems,S.wbonus)+
+    `<div class="row"><div>⚡ ${L('Побей рекорд скорости на 10 км/ч','Beat your speed record by 10 km/h')}<br><b>${L('Сейчас','Now')}: ${S.speed} ${L('км/ч','km/h')}</b></div><b>🪙 ${PAY.speed}</b></div>`);
+  $('mB').scrollTop=again?top:0;
+  const take=(list,key,pay,flag,gems)=>$('mB').querySelectorAll(`[data-${key}]`).forEach(b=>b.onclick=()=>{const q=list[b.dataset[key]];if(!q||q.got||q.p<q.n)return;q.got=true;S.coins+=questPay(pay);sfx.coin();
+    if(!S[flag]&&list.every(x=>x.got)){S[flag]=true;S.gems+=gems;sfx.gem();fanfare();say('💎 +'+gems+'!')}save();renderUI();quests()});
+  take(S.quests,'q',PAY.day,'bonus',PAY.dayGems);take(S.wq,'w',PAY.week,'wbonus',PAY.weekGems);
+}
+/* подарок за каждый день подряд; пропустил день — серия начинается сначала. true — окно показано */
+function dailyGift(){
+  const d=dayNo();if(!S.runs||S.days.last>=d)return false;
+  const n=S.days.last===d-1?S.days.n%7+1:1,hat=n===7&&!S.hats.includes('papaha');
+  S.days={n,last:d};S.coins+=GIFTS[n-1];if(hat){S.hats.push('papaha');S.hat='papaha';S.hero='penguin';if(S.board==='tray')S.board='tube';dressUp()}save();renderUI();
+  modal(L('Подарок дня ','Daily gift: day ')+n+' 🎁',`<div class="days">${GIFTS.map((c,i)=>`<div class="${i+1<n?'past':i+1===n?'now':''}"><small>${L('день','day')} ${i+1}</small><b>${i===6?'👑':i+1<n?'✓':'🪙'}</b><small>${i===6?L('папаха','papakha'):c}</small></div>`).join('')}</div>
+    <h3>🪙 +${GIFTS[n-1]}</h3><p>${hat?L('Редкая <b>папаха</b> для пингвина! Купить её нельзя. Снять можно в 🎭 «герои».','A rare <b>papakha</b> hat for the penguin! It can\'t be bought. Take it off in 🎭 heroes.'):n<7?L('Заходи завтра: подарок будет больше. На 7-й день — редкая папаха.','Come back tomorrow for a bigger gift. Day 7 brings a rare papakha hat.'):L('Неделя подряд, молодец! Завтра серия начнётся заново.','A full week, well done! A new streak starts tomorrow.')}</p>`);
+  fanfare();return true;
+}
+/* окна в меню по очереди: сначала вопрос-шутка, потом подарок дня */
+function menuPopups(){if(st!=='menu'||window.storyHold)return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
+const HERO_NAMES={penguin:['Пингвин','Penguin'],goat:['Козёл Аркадий','Arkady the Goat'],bip:['Бип','Beep']};
+const heroName=(id=S.hero)=>L(...HERO_NAMES[id]);
+/* карточка героя: уровень, опыт и четыре характеристики. Светлая часть полоски врождённая, яркая — добавил игрок */
+function heroCard(){
+  const h=heroX(),need=needXp(h.lv);
+  return `<div class="hero"><div class="hl"><b>${heroName()}</b><span>${L('уровень','level')} ${h.lv}</span></div><div class="bar"><i style="width:${Math.floor(h.xp/need*100)}%"></i></div><small>${L('Опыт','XP')} ${h.xp}/${need}</small>
+    <p class="${h.pts?'pts':''}">${h.pts?L('Свободных очков: ','Points to spend: ')+h.pts:L('Очко за каждый новый уровень героя','One point for every new hero level')}</p>
+    ${STATS.map(([k,i,n,d])=>`<div class="stat"><div><b>${i} ${tr(n)} ${stat(k)}</b><div class="pips">${Array.from({length:STAT_MAX},(_,j)=>`<i class="${j<INBORN[S.hero][k]?'in':j<stat(k)?'on':''}"></i>`).join('')}</div><small>${tr(d)}</small></div><button data-p="${k}" aria-label="+ ${tr(n)}" ${h.pts&&stat(k)<STAT_MAX?'':'disabled'}>+</button></div>`).join('')}</div>`;
+}
+function shop(){
+  if(unlockBip())save();
+  const top=$('mB').scrollTop,again=!!$('mB').querySelector('.hero')&&!$('modal').classList.contains('hide');
+  modal(L('Герои и транспорт','Heroes and rides'),heroCard()+SHOP.map(([k,id,n,d,c],i)=>{const own=S[k].includes(id),cur=S[k==='heroes'?'hero':'board']===id;
+    if(id==='goat'&&own){n=L('Козёл Аркадий','Arkady the Goat');d=L('Вышел за капустой. Что-то пошло не так','Went out for cabbage. Something went wrong')}
+    const skill=k==='heroes'&&(id!=='goat'||own)?`<br><small><b>${SKILL[id]()}</b></small>`:'',locked=!own&&(c==='chicks'||S.gems<c);
+    return `<div class="row"><div><b>${tr(n)}</b><br>${tr(d)}${skill}</div><button data-s="${i}" ${cur||locked?'disabled':''}>${cur?'✓':own?L('Выбрать','Select'):c==='chicks'?'🐣 '+Math.min(bipChicks(),BIP_NEED)+'/'+BIP_NEED:'💎 '+c}</button></div>`}).join('')+(()=>{const own=S.hats.includes('papaha');return `<div class="row"><div><b>${L('Папаха','Papakha')}</b><br>${L('Редкая шапка пингвина. Подарок за 7 дней подряд','A rare penguin hat. A gift for 7 days in a row')}</div><button id="hatB" ${own?'':'disabled'}>${own?S.hat?L('Снять','Take off'):L('Надеть','Wear'):'📅 '+S.days.n+'/7'}</button></div>`})());
+  $('mB').scrollTop=again?top:0;
+  $('mB').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const h=heroX(),k=b.dataset.p;if(!h.pts||stat(k)>=STAT_MAX)return;h.pts--;h.add[k]++;sfx.gem();save();renderUI();shop()});
+  $('hatB').onclick=()=>{if(!S.hats.includes('papaha'))return;S.hat=S.hat?'':'papaha';sfx.gem();save();dressUp();shop()};
+  $('mB').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const[k,id,,,c]=SHOP[b.dataset.s];
+    if(!S[k].includes(id)){if(c==='chicks'||S.gems<c)return;S.gems-=c;S[k].push(id);if(id==='goat'){S.hero=id;sfx.voice();say(L('МЕ-Е-Е! Где моя капуста?',"BAA-A! Where's my cabbage?"))}else sfx.gem()}
+    S[k==='heroes'?'hero':'board']=id;if(id==='bip')S.board='tray';save();dressUp();renderUI();shop()});
+}
+/* карта глав: гора, дорога вниз и пять точек. Открытую главу можно выбрать, пройденная остаётся навсегда */
+function chapters(){
+  const P=[[150,34],[196,78],[112,112],[206,150],[128,188]];
+  const dot=(i)=>{const n=i+1,done=S.done.includes(n),open=n<=S.max,cur=n===S.level,[x,y]=P[i];return `<g data-c="${n}" style="cursor:${open?'pointer':'default'}"><circle cx="${x}" cy="${y}" r="${cur?17:14}" fill="${done?'#39b54a':open?'#f0a820':'#8b99ad'}" stroke="#fff" stroke-width="${cur?5:3}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${open?n:'🔒'}</text></g>`};
+  modal(L('🗺️ Шахдаг, 4243 м','🗺️ Shahdag, 4243 m'),`<svg viewBox="0 0 320 215" class="map" aria-hidden="true"><rect width="320" height="215" fill="#bfe2fb"/><path d="M0 215L60 120l26 18 40-80 24-34 26 30 34 26 30 58 26-14 54 91z" fill="#7d93b8"/><path d="M126 58l24-34 26 30 20 16-18 10-14-12-16 20-16-14-14 12z" fill="#fff"/><path d="M0 215Q70 168 150 172T320 176V215z" fill="#8fc26a"/><path d="M0 215Q90 190 180 192T320 196V215z" fill="#eef5ff"/>
+    <path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#3f6090" stroke-width="2.5" stroke-dasharray="5 6" stroke-linejoin="round"/>${P.map((_,i)=>dot(i)).join('')}</svg>`+
+    WORLDS.map((w,i)=>{const n=i+1,done=S.done.includes(n),open=n<=S.max,cur=n===S.level;
+      return `<div class="row ${open?'':'lock'}"><div><b>${w.icon} ${n}. ${tr(w.name)}</b> ${done?'✅':''}<br><small>${w.top0} → ${w.top0-w.len} ${L('м','m')}</small></div><button data-c="${n}" ${cur||!open?'disabled':''}>${!open?'🔒':cur?L('Здесь','Here'):done?L('Ещё раз','Replay'):L('Играть','Play')}</button></div>`}).join('')+
+    `<div class="row lock"><div><b>⛰️ ${L('Другая гора','Another mountain')}</b><br><small>${L('Скоро!','Coming soon!')}</small></div><button disabled>${L('Скоро','Soon')}</button></div>`);
+  $('mB').scrollTop=0;
+  $('mB').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(!goChapter(+b.dataset.c))return;sfx.gem();toMenu();$('modal').classList.add('hide')});
+}
+const canBuild=b=>{const l=bl(b.id);return l<3&&S.chicks>=b.need[l]&&S.coins+S.bank>=b.cost[l]};
+function village(){
+  modal(L('🏘️ Деревня','🏘️ Village'),`<p>${L('Спасено птенцов','Chicks rescued')}: <b>${S.chicks}</b><br><small>${L('Разбивай ледяные кубики на трассе','Smash the ice cubes on the track')}</small><br>🏦 ${L('Копилка деревни','Village bank')}: <b>${S.bank}</b> 🪙</p>`+VILLAGE.map((b,i)=>{const l=bl(b.id);
+    return `<div class="row"><div><b>${b.icon} ${tr(b.name)}</b> ${'★'.repeat(l)}${'☆'.repeat(3-l)}<br>${tr(b.bonus)}${l<3&&S.chicks<b.need[l]?`<br><small>${L('нужно птенцов','chicks needed')}: ${b.need[l]}</small>`:''}</div>
+    <button data-v="${i}" ${canBuild(b)?'':'disabled'}>${l<3?'🪙 '+b.cost[l]:'✓'}</button></div>`}).join(''));
+  $('mB').querySelectorAll('[data-v]').forEach(q=>q.onclick=()=>{const b=VILLAGE[q.dataset.v];if(!canBuild(b))return;const c=b.cost[bl(b.id)],fromBank=Math.min(S.bank,c);S.bank-=fromBank;S.coins-=c-fromBank;S.town[b.id]=bl(b.id)+1;save();fanfare();buildTown();renderUI();village()});
+}
+let verTaps=0;
+function settings(){
+  const row=(n,label,id)=>`<div class="row"><div><b>${n}</b></div><button id="${id}">${label}</button></div>`,on=v=>v?L('Вкл','On'):L('Выкл','Off');
+  modal(L('Настройки','Settings'),row('🌐 Язык / Language',S.lang==='en'?'English':'Русский','oL')+row(L('Звуки','Sounds'),on(!S.mute),'oS')+row(L('Музыка','Music'),on(S.music),'oM')+`<div class="row"><div><b>${L('Призрак рекорда','Record ghost')}</b><br><small>${L('Это ты сам: твой лучший прошлый заезд на этом уровне. Можно выключить.',"It's you: your best past run on this level. You can turn it off.")}</small></div><button id="oG">${on(S.showGhost)}</button></div>`+
+    row(L('Качество','Quality'),{auto:L('Авто','Auto'),high:L('Высокое','High'),low:L('Эконом','Low')}[S.quality],'oQ')+row(L('Счётчик FPS','FPS counter'),on(S.fps),'oF')+(window.story?row('📖 '+L('История','Story'),L('Смотреть','Watch'),'oH'):''));
+  if(window.story)$('oH').onclick=()=>{$('modal').classList.add('hide');story()};
+  $('mB').insertAdjacentHTML('beforeend',(S.admin?row('🛠 '+L('Админ','Admin'),L('Открыть','Open'),'oA'):'')+`<p id="ver">${L('Безумные Сани','Crazy Sleds')} · v${VER}</p>`);
+  /* семь касаний по версии открывают админку */
+  if(S.admin)$('oA').onclick=admin;$('ver').onclick=()=>{if(++verTaps>=7){verTaps=0;S.admin=true;save();sfx.gem();admin()}};
+  const set=f=>()=>{f();save();audioStart();renderUI();settings()};
+  $('oL').onclick=()=>{S.lang=S.lang==='en'?'ru':'en';save();applyLang();sfx.gem();settings()};
+  $('oS').onclick=set(()=>S.mute=!S.mute);$('oM').onclick=set(()=>S.music=!S.music);$('oF').onclick=set(()=>S.fps=!S.fps);$('oG').onclick=set(()=>S.showGhost=!S.showGhost);
+  $('oQ').onclick=set(()=>{S.quality={auto:'high',high:'low',low:'auto'}[S.quality];quality()});
+}
+/* надписи из index.html и надписи, нарисованные в 3D */
+function applyLang(){
+  document.documentElement.lang=S.lang;
+  document.querySelectorAll('[data-en]').forEach(e=>{if(!e.dataset.ru)e.dataset.ru=e.textContent;e.textContent=e.dataset[S.lang]});
+  banners.forEach(b=>scene.remove(b));banners.length=0;toMenu();
+}
+function renderUI(){
+  daily();
+  $('coins').textContent=short(S.coins);$('gems').textContent=S.gems;$('lvl').textContent=S.level;$('fps').classList.toggle('hide',!S.fps);
+  $('goal').innerHTML=`${tr(theme().name)}<br>⛰ ${theme().top0} → ${theme().top0-theme().len} ${L('м','m')}`;$('heroBtn').classList.toggle('ready',heroX().pts>0);$('heroLv').textContent=L('ур. ','lv. ')+heroX().lv;
+  /* в пройденной главе навыки закреплены: покупать нельзя, чтобы не тратить монеты новой главы */
+  const free=isReplay();$('free').classList.toggle('hide',!free);$('free').innerHTML=free?L('Свободный заезд: просто катайся!<br>Монеты и алмазы в главе ','Free ride: just have fun!<br>Coins and gems are in chapter ')+S.max:'';
+  $('cards').innerHTML=UPS.map(([k,i,n])=>{const max=S.up[k]>=MAX_UP,cells=max?CELLS:S.part[k];
+    return `<button class="card c-${k} ${free?'fix':max?'max':S.coins<cost(k)?'no':''}" data-u="${k}"><u>${L('ур.','lv.')} ${S.up[k]+1}</u><b>${i}</b>${tr(n)}<span class="bat">${[0,1,2,3,4].map(j=>`<i class="${j<cells?'on':''}"></i>`).join('')}</span><em>${free?'✓':max?L('МАКС','MAX'):'🪙 '+short(cost(k))}</em></button>`}).join('');
+  $('cards').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,c=cost(k);if(isReplay()||S.up[k]>=MAX_UP||S.coins<c)return;const full=charge5(k);save();
+    if(full){dressUp();styleSling();fanfare();say('🔋 '+tr(UPS.find(q=>q[0]===k)[2])+': '+L('уровень','level')+' '+(S.up[k]+1)+'! ✨')}else tone(500+S.part[k]*130,.14,'square',.05,900+S.part[k]*130);renderUI()});
+  $('townN').textContent='🐣 '+S.chicks;$('townBtn').classList.toggle('ready',VILLAGE.some(canBuild));
+  $('questBtn').classList.toggle('ready',questReady());$('gemN').textContent=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+L('на трассе: ','on the track: ')+[0,1].filter(i=>!gemTaken(i)).length+'/2';tickChest();
+}
+function tickChest(){const left=S.chest+chestMs()-Date.now();$('chestT').textContent=left>0?fmt(left):L('открыть!','open!');$('chestBtn').classList.toggle('ready',left<=0)}
+setInterval(tickChest,1000);

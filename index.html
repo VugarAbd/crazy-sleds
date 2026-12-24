@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Безумные Сани</title>
+<meta name="claude:search" content="Безумные Сани, Crazy Sleds: зимняя 3D игра для телефона. Запусти героя из рогатки с вершины Шахдага (4243 м) и спустись через 5 глав: метель, лёд, лес с канаткой и лыжниками, горный аул. Герой прокачивается. Sled slingshot game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="splash" style="position:fixed;inset:0;width:100%;height:100%;z-index:20;background:#0b1440"></canvas>
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+<div id="top">
+  <span class="pill">🪙 <b id="coins">0</b></span>
+  <span class="pill">💎 <b id="gems">0</b></span>
+  <button class="pill" id="mute" aria-label="Настройки">⚙️</button>
+</div>
+<div id="menu" class="screen">
+  <h1><span data-en="CHAPTER">ГЛАВА</span> <span id="lvl">1</span></h1>
+  <div id="goal"></div>
+  <div id="gemN"></div>
+  <div class="side left">
+    <button id="heroBtn" class="tile">🎭<small id="heroLv"></small></button>
+    <button id="mapBtn" class="tile">🗺️<small data-en="chapters">главы</small></button>
+    <button id="townBtn" class="tile">🏘️<small id="townN">🐣 0</small></button>
+  </div>
+  <div class="side">
+    <button id="chestBtn" class="tile">🎁<small id="chestT"></small></button>
+    <button id="questBtn" class="tile">📋<small data-en="quests">задания</small></button>
+  </div>
+  <div id="free" class="hide"></div>
+  <button id="play" data-en="PLAY">ИГРАТЬ</button>
+  <div id="cards"></div>
+</div>
+<div id="hud" class="screen hide">
+  <div id="dist"><span>0 м</span><small></small></div>
+  <div id="lives" class="hide" aria-label="Жизни"><i>❤️</i><i>❤️</i><i>❤️</i><i id="life4" class="hide">❤️</i><em id="shield" class="hide">🛡️</em></div>
+  <div id="airbox" class="hide"><span data-en="Air">Полёт</span>: +<b>0</b> 🪙</div>
+  <div id="hint"></div>
+  <div id="prog" aria-label="Прогресс до финиша"><span>🏁</span><div id="rail"><i id="pfill"></i><s id="pbest" data-en="RECORD">РЕКОРД</s><s id="pghost" class="hide">👻</s><b id="ppct">0%</b></div></div>
+  <div id="speed"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle id="arc" cx="50" cy="50" r="42"/></svg><b>0</b><small data-en="km/h">км/ч</small></div>
+  <button id="rocket"><em></em>🚀<b>×1</b><span><i></i></span></button>
+  <button id="quit" aria-label="Закончить заезд">↻</button>
+  <div id="joy" class="hide"><i></i></div>
+  <button id="back" data-en="Back">Назад</button>
+</div>
+<div id="power" class="hide"><small data-en="POWER">СИЛА</small><div><i></i></div><b>0%</b></div>
+<div id="reward" class="hide"><div id="rewardText"></div><button id="rewardOk" data-en="Collect">Забрать</button></div>
+<div id="fps" class="hide"></div>
+<div id="bubble" class="hide"></div>
+<div id="modal" class="hide"><div class="box"><h2 id="mT"></h2><div id="mB"></div><button id="mOk" data-en="OK">ОК</button></div></div>
+<script src="three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/models.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/mountain.js"></script>
+<script src="js/ghost.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/aframe.js"></script>
+<script src="js/main.js"></script>
+<script src="js/story.js"></script>
+<script src="js/splash.js"></script>
+</body>
+</html>
