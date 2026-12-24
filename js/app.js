@@ -3,6 +3,8 @@
    Android: пауза при сворачивании, кнопка «назад», сигнал «запустилась без ошибок» (AppNative из MainActivity.java)
    Сайт на GitHub Pages: sw.js, чтобы игра с иконки на экране (iPhone, Android) открывалась и без интернета */
 if(!window.AppNative&&!window.__test&&location.hostname.endsWith('github.io')&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
+/* турнир: проверить сразу после запуска и потом раз в 10 минут */
+if(!window.__test){setTimeout(cupBoot,2500);setInterval(()=>{if(st==='menu'&&!document.hidden)cupBoot()},6e5)}
 if(window.AppNative)(()=>{
   const css=document.createElement('style');
   css.textContent='#top{top:calc(20px + env(safe-area-inset-top))}*{-webkit-user-select:none;user-select:none}';

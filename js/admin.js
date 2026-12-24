@@ -1,8 +1,15 @@
 'use strict';
 /* ---------- АДМИНКА: менять и сбрасывать прогресс на этом телефоне.
-   Открыть: настройки ⚙️, семь раз коснуться строки с версией. Убрать из игры: удали js/admin.js из index.html и кнопку в settings() ---------- */
+   Открыть: настройки ⚙️, семь раз коснуться строки с версией и ввести код (в игре лежит только его отпечаток ADM_HASH). Убрать из игры: удали js/admin.js из index.html и кнопку в settings() ---------- */
 const UNDO=KEY+'-undo';
 let admAsk='';
+const ADM_HASH='427291b091872d743d7c8ac70183883d940ce8506c986d5ac707dc1cced4053e';
+function admCode(){
+  modal('🔒 '+L('Код','Code'),`<div class="adm"><input id="admC" autocomplete="off" autocapitalize="none" style="width:100%"><button class="wide" id="admGo">${L('Открыть','Open')}</button></div>`);
+  $('admGo').onclick=async()=>{let ok=false;try{const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode($('admC').value.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+    ok=[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('crazy-sleds'),iterations:200000},k,256))].map(b=>b.toString(16).padStart(2,'0')).join('')===ADM_HASH}catch(e){}
+    if(ok){S.boss=true;save();sfx.gem();admin()}else{$('admC').value='';$('admC').placeholder=L('Не тот код','Wrong code')}};
+}
 /* перед каждым крупным изменением запоминаем, как было */
 function admKeep(){try{localStorage.setItem(UNDO,JSON.stringify(S))}catch(e){}}
 function admLoad(o){for(const k in S)delete S[k];Object.assign(S,fresh(),o);save()}
@@ -42,9 +49,9 @@ function admin(){
   all('[data-w]',b=>{const w=b.dataset.w;
     if(w==='chap')sure(w,()=>Object.assign(S,blank()));
     else if(w==='hero')sure(w,()=>{delete S.hx[S.hero]});
-    else if(w==='all')sure(w,()=>admLoad({rules:4,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,admin:true}));
-    else if(w==='undo'){const now=JSON.stringify(S);admLoad(JSON.parse(undo));try{localStorage.setItem(UNDO,now)}catch(e){}S.admin=true;admAsk='';done()}
+    else if(w==='all')sure(w,()=>admLoad({rules:4,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,boss:true,story:S.story,cup:S.cup}));
+    else if(w==='undo'){const now=JSON.stringify(S);const cp=S.cup;admLoad(JSON.parse(undo));S.cup=cp;try{localStorage.setItem(UNDO,now)}catch(e){}S.boss=true;admAsk='';done()}
     else if(w==='chest'){S.chest=0;admAsk='';done()}
     else if(w==='quest'){S.day='';S.week=-1;admAsk='';done()}
-    else if(w==='hide'){S.admin=false;save();settings()}});
+    else if(w==='hide'){S.boss=false;save();settings()}});
 }

@@ -273,7 +273,7 @@ function makeBanner(text,bg,y){
   return g;
 }
 function buildBanners(){
-  if(!banners.length){banners.push(makeBanner(L('СДЕЛАЛ ВУГИ','MADE BY VUGI'),'#d93636',8.6),makeBanner(L('ИГРАЙТЕ НА ЗДОРОВЬЕ!','ENJOY THE GAME!'),'#2b6fd0',10.6));banners.forEach(b=>scene.add(b))}
+  if(!banners.length){banners.push(makeBanner(L('СДЕЛАЛ ВУГИ','MADE BY VUGI'),'#d93636',8.6),makeBanner(cupBanner()||L('ИГРАЙТЕ НА ЗДОРОВЬЕ!','ENJOY THE GAME!'),cupBanner()?'#7b3fc4':'#2b6fd0',10.6));banners.forEach(b=>scene.add(b))}
   TR.need(160);const kick=TR.segs.find(g=>g.type==='kick');
   [kick.s0-30,kick.s1].forEach((s,i)=>banners[i].position.set(TR.C(s),TR.H(s),-s));
 }

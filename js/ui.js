@@ -62,7 +62,7 @@ function dailyGift(){
   fanfare();return true;
 }
 /* окна в меню по очереди: сначала вопрос-шутка, потом подарок дня */
-function menuPopups(){if(st!=='menu'||window.storyHold)return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
+function menuPopups(){if(st!=='menu'||window.storyHold)return;if(cupGift())return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
 const HERO_NAMES={penguin:['Пингвин','Penguin'],goat:['Козёл Аркадий','Arkady the Goat'],bip:['Бип','Beep']};
 const heroName=(id=S.hero)=>L(...HERO_NAMES[id]);
 /* карточка героя: уровень, опыт и четыре характеристики. Светлая часть полоски врождённая, яркая — добавил игрок */
@@ -111,9 +111,9 @@ function settings(){
   modal(L('Настройки','Settings'),row('🌐 Язык / Language',S.lang==='en'?'English':'Русский','oL')+row(L('Звуки','Sounds'),on(!S.mute),'oS')+row(L('Музыка','Music'),on(S.music),'oM')+`<div class="row"><div><b>${L('Призрак рекорда','Record ghost')}</b><br><small>${L('Это ты сам: твой лучший прошлый заезд на этом уровне. Можно выключить.',"It's you: your best past run on this level. You can turn it off.")}</small></div><button id="oG">${on(S.showGhost)}</button></div>`+
     row(L('Качество','Quality'),{auto:L('Авто','Auto'),high:L('Высокое','High'),low:L('Эконом','Low')}[S.quality],'oQ')+row(L('Счётчик FPS','FPS counter'),on(S.fps),'oF')+(window.story?row('📖 '+L('История','Story'),L('Смотреть','Watch'),'oH'):''));
   if(window.story)$('oH').onclick=()=>{$('modal').classList.add('hide');story()};
-  $('mB').insertAdjacentHTML('beforeend',(S.admin?row('🛠 '+L('Админ','Admin'),L('Открыть','Open'),'oA'):'')+`<p id="ver">${L('Безумные Сани','Crazy Sleds')} · v${VER}</p>`);
+  $('mB').insertAdjacentHTML('beforeend',(S.boss?row('🛠 '+L('Админ','Admin'),L('Открыть','Open'),'oA'):'')+`<p id="ver">${L('Безумные Сани','Crazy Sleds')} · v${VER}</p>`);
   /* семь касаний по версии открывают админку */
-  if(S.admin)$('oA').onclick=admin;$('ver').onclick=()=>{if(++verTaps>=7){verTaps=0;S.admin=true;save();sfx.gem();admin()}};
+  if(S.boss)$('oA').onclick=admin;$('ver').onclick=()=>{if(++verTaps>=7){verTaps=0;if(S.boss)admin();else admCode()}};
   const set=f=>()=>{f();save();audioStart();renderUI();settings()};
   $('oL').onclick=()=>{S.lang=S.lang==='en'?'ru':'en';save();applyLang();sfx.gem();settings()};
   $('oS').onclick=set(()=>S.mute=!S.mute);$('oM').onclick=set(()=>S.music=!S.music);$('oF').onclick=set(()=>S.fps=!S.fps);$('oG').onclick=set(()=>S.showGhost=!S.showGhost);
@@ -135,6 +135,7 @@ function renderUI(){
     return `<button class="card c-${k} ${free?'fix':max?'max':S.coins<cost(k)?'no':''}" data-u="${k}"><u>${L('ур.','lv.')} ${S.up[k]+1}</u><b>${i}</b>${tr(n)}<span class="bat">${[0,1,2,3,4].map(j=>`<i class="${j<cells?'on':''}"></i>`).join('')}</span><em>${free?'✓':max?L('МАКС','MAX'):'🪙 '+short(cost(k))}</em></button>`}).join('');
   $('cards').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,c=cost(k);if(isReplay()||S.up[k]>=MAX_UP||S.coins<c)return;const full=charge5(k);save();
     if(full){dressUp();styleSling();fanfare();say('🔋 '+tr(UPS.find(q=>q[0]===k)[2])+': '+L('уровень','level')+' '+(S.up[k]+1)+'! ✨')}else tone(500+S.part[k]*130,.14,'square',.05,900+S.part[k]*130);renderUI()});
+  cupRibbon();
   $('townN').textContent='🐣 '+S.chicks;$('townBtn').classList.toggle('ready',VILLAGE.some(canBuild));
   $('questBtn').classList.toggle('ready',questReady());$('gemN').textContent=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+L('на трассе: ','on the track: ')+[0,1].filter(i=>!gemTaken(i)).length+'/2';tickChest();
 }

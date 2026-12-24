@@ -310,6 +310,7 @@ function end(){
   S.got|=u.got; /* алмаз с трассы берётся один раз за главу */
   if(free){coins=extra=0;const keep=notes.filter(n=>n.startsWith('🤖'));notes.length=0;notes.push(...keep);notes.push(L('🎿 Свободный заезд: здесь ты уже всё собрал.<br>Монеты и алмазы в главе ','🎿 Free ride: you have collected everything here.<br>Coins and gems are in chapter ')+S.max)}
   coins+=extra;S.coins+=coins;S.gems+=gems;S.runs=(S.runs||0)+1;
+  if(!free){const t=cupRun(m,lines.reduce((a,l)=>a+Math.round(l[1]),0));if(t)notes.push(t)}
   if(!free)progress({dist:m,coins:u.picked,flips:u.flips,jumps:u.jumps,runs:1,far:m,gems:u.gems,speed:top,rescue:u.saved,sheep:u.flocks,near:u.near,levels:won?1:0});
   const passed=S.level;
   if(won&&first){ /* глава пройдена впервые: открываем следующую, её навыки с нуля. Пройденная остаётся как есть */
