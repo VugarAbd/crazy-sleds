@@ -1,6 +1,6 @@
 'use strict';
 /* Всё, что расширяется без переписывания игры: миры, прокачка, деревня, задания, магазин и баланс. */
-const VER='18'; /* номер версии игры, виден в настройках */
+const VER='19'; /* номер версии игры, виден в настройках */
 const KEY='penguin-fly-v1', CHEST_MS=10*60*1000;
 const M=2; // мировых единиц в одном метре
 
@@ -63,6 +63,8 @@ const LINES={penguin:['Ой!','Мой клюв!','Я нелетающая пти
 
 /* ---------- сохранение (старые сохранения подхватываются) ---------- */
 const clamp0=(v,a,b)=>Math.max(a,Math.min(b,v|0||a));
+/* приложение 1.0 хранило прогресс в другом месте: забираем его один раз, если здесь ещё пусто */
+try{const old=window.AppNative&&AppNative.takeOld();if(old&&old!=='null'&&!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.parse(old))}catch(e){}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 /* чистое сохранение: с него начинает новый игрок */
 const fresh=()=>({coins:0,gems:0,level:1,up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},lang:'ru',chest:0,day:'',quests:[],bonus:false,
