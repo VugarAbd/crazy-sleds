@@ -7,6 +7,8 @@ const plDemo=()=>[['Аркадий','apk',4380,61,5,.02,6],['Снежок','ipho
   .map(([name,p,sec,n,ch,t,f],i)=>({id:'demo'+i*37,name,p,sec,n,ch,v:VNAME,t:Date.now()-t*DAY,f:Date.now()-f*DAY,row:name?{m:n*400,c:n*300,s:n*700,n,name}:null}));
 const plName=r=>r.name||(r.row&&r.row.name)||L('Гость ','Guest ')+([...r.id].reduce((a,c)=>(a*31+c.charCodeAt(0))%9000,7)+1000);
 const plTime=s=>{const m=Math.round(s/60);return m<60?`${m} ${L('мин','min')}`:`${Math.floor(m/60)} ${L('ч','h')} ${m%60} ${L('мин','min')}`};
+/* у игрока может стоять версия новее, с горами, которых здесь ещё нет */
+const plChap=n=>n>=1&&n<=CHAPTERS?chapLabel(n):L('глава ','chapter ')+n;
 /* дни считаем по Баку, как и турнир */
 const plDay=ms=>Math.floor((ms+144e5)/DAY);
 function plWhen(ms){if(!ms)return'—';const d=plDay(cupNow())-plDay(ms),b=new Date(ms+144e5).toISOString();return d<=0?L('сегодня ','today ')+b.slice(11,16):d===1?L('вчера','yesterday'):d<7?`${d} ${L(plural(d,'день','дня','дней')+' назад','days ago')}`:b.slice(8,10)+'.'+b.slice(5,7)+'.'+b.slice(0,4)}
@@ -65,7 +67,7 @@ function plDraw(){
   plShow('👥 '+L('Игроки','Players'),`<div class="tl">${tile(l.length+(l.length>=PL_MAX?'+':''),L('всего','total'))}${tile(cnt(r=>plDay(r.t)===plDay(now)),L('сегодня','today'))}${tile(cnt(r=>r.t>now-7*DAY),L('за 7 дней','7 days'))}${tile(cnt(r=>r.f>now-7*DAY),L('новых за 7 дней','new, 7 days'))}</div>
     <p class="mix">${Object.keys(PLAT).map(p=>plPlat(p)+': <b>'+cnt(r=>r.p===p)+'</b>').join(' &nbsp; ')}<br>${L('Всего накатали','Played in total')}: <b>${plTime(st.reduce((a,r)=>a+r.sec,0))}</b></p>
     <div class="chips">${sorts.map(([k,n])=>`<button data-o="${k}" class="${k===plSort?'cur':''}">${n}</button>`).join('')}</div>
-    ${l.map((r,i)=>`<button class="pr" data-r="${i}"><b>${r.mod&&r.mod.ban?'🚫 ':''}${r.odd?'⚠️ ':''}${r.id===cupMe().uid?'👑 ':''}${cupEsc(plName(r))}</b><small>${r.none?(r.row?L('только турнир','tournament only'):L('минуты скрыты','minutes hidden')):`${plTime(r.sec)} · ${L('глава','chapter')} ${r.ch}`} · ${r.n} ${L(plural(r.n,'заезд','заезда','заездов'),r.n===1?'ride':'rides')}<br>${r.none?'':plPlat(r.p)+' · '}${plWhen(r.t)}</small></button>`).join('')||`<p>${L('Пока никого.','Nobody yet.')}</p>`}
+    ${l.map((r,i)=>`<button class="pr" data-r="${i}"><b>${r.mod&&r.mod.ban?'🚫 ':''}${r.odd?'⚠️ ':''}${r.id===cupMe().uid?'👑 ':''}${cupEsc(plName(r))}</b><small>${r.none?(r.row?L('только турнир','tournament only'):L('минуты скрыты','minutes hidden')):`${plTime(r.sec)} · ${plChap(r.ch)}`} · ${r.n} ${L(plural(r.n,'заезд','заезда','заездов'),r.n===1?'ride':'rides')}<br>${r.none?'':plPlat(r.p)+' · '}${plWhen(r.t)}</small></button>`).join('')||`<p>${L('Пока никого.','Nobody yet.')}</p>`}
     <small>${L('Минуты, главы и телефон видны у тех, кто ответил «Можно» на вопрос про статистику. Вопрос приходит после первого заезда. Кто ни разу не открыл игру с интернетом, не виден.','Minutes, chapters and device are shown for those who answered “Yes” to the statistics question. It comes after the first ride. Players who never went online are not shown.')}</small>
     <button class="wide" id="plRe">🔄 ${L('Обновить','Refresh')}</button>${plBack('admin')}`);
   $('plRe').onclick=()=>plGate(players);
@@ -77,7 +79,7 @@ function plCard(r,note=''){
   const w=r.row,ban=!!(r.mod&&r.mod.ban),nick=r.name||(w&&w.name)||'',line=(a,b)=>`<div class="sum"><span>${a}</span><b>${b}</b></div>`,
     btn=(id,t,bad)=>`<button class="wide ${bad?'bad':''}" data-w="${id}">${plAsk===id?L('Точно? Нажми ещё раз','Sure? Tap again'):t}</button>`;
   const boss=!cupDemo&&r.id===cupMe().uid;
-  plShow((ban?'🚫 ':'')+(boss?'👑 ':'')+plName(r),`${r.odd?`<p class="demo">⚠️ ${r.odd}</p>`:''}${r.none?`<p>${L('Пока не разрешил статистику: минут, главы и телефона не видно.','Did not allow statistics, minutes and chapter are hidden.')}</p>`:line(L('Играл','Played'),plTime(r.sec))+line(L('Заездов','Rides'),r.n)+line(L('Самая дальняя глава','Furthest chapter'),r.ch)+line(L('Устройство','Device'),plPlat(r.p))+line(L('Версия игры','Game version'),cupEsc(r.v))+line(L('Первый раз','First seen'),plWhen(r.f))}
+  plShow((ban?'🚫 ':'')+(boss?'👑 ':'')+plName(r),`${r.odd?`<p class="demo">⚠️ ${r.odd}</p>`:''}${r.none?`<p>${L('Пока не разрешил статистику: минут, главы и телефона не видно.','Did not allow statistics, minutes and chapter are hidden.')}</p>`:line(L('Играл','Played'),plTime(r.sec))+line(L('Заездов','Rides'),r.n)+line(L('Самая дальняя глава','Furthest chapter'),plChap(r.ch))+line(L('Устройство','Device'),plPlat(r.p))+line(L('Версия игры','Game version'),cupEsc(r.v))+line(L('Первый раз','First seen'),plWhen(r.f))}
     ${line(L('Последний раз','Last seen'),plWhen(r.t))}${w?line(L('Турнир недели','Weekly tournament'),`${w.s} = ${w.m} ${L('м','m')} + ${w.c} 🪙`)+line(L('Заездов в турнире','Tournament rides'),w.n):''}
     ${note?`<p class="note">${note}</p>`:''}<h3>${L('Действия','Actions')}</h3>
     ${nick&&nick!=='Игрок'?btn('nick','✏️ '+L('Убрать ник','Remove nickname')):''}${w&&w.s?btn('zero','0️⃣ '+L('Обнулить очки недели','Reset weekly points')):''}

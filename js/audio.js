@@ -35,6 +35,7 @@ const sfx={
   smash:()=>{shh('bandpass',1500,380,.34,.42);shh('highpass',3000,1800,.2,.1,.05);tone(170,.16,'sine',.2,60)},
   splash:()=>{shh('bandpass',700,2600,.18,.32);shh('lowpass',2600,500,.5,.24,.1);[0,.11,.19,.3].forEach((w,i)=>tone(260+i*70,.1,'sine',.12,520+i*90,.12+w))},
   shield:()=>{tone(880,.5,'triangle',.11,870);tone(1320,.4,'sine',.07,1310,.02);tone(150,.12,'sine',.16,60)},
+  alarm:()=>{for(let i=0;i<4;i++)tone(i%2?620:880,.17,'square',.07,i%2?600:860,i*.18)},
   bleat:()=>{for(let i=0;i<5;i++)tone(i%2?480:410,.09,'sawtooth',.06,0,i*.07)},
   eagle:()=>{tone(1900,.35,'sawtooth',.03,900);tone(1700,.3,'sawtooth',.02,800,.4)},
   voice:()=>{if(S.hero==='goat'){for(let i=0;i<5;i++)tone(i%2?430:370,.09,'sawtooth',.07,0,i*.075)}else tone(520,.2,'triangle',.1,260)}};
@@ -45,7 +46,7 @@ function noise(type,freq){const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampl
   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=b;src.loop=true;f.type=type;f.frequency.value=freq;g.gain.value=0;
   src.connect(f);f.connect(g);g.connect(ac.destination);src.start();return{f,g}}
 function audioStart(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(!wind){wind=noise('lowpass',400);hiss=noise('bandpass',1500);hiss.f.Q.value=.6;howl=noise('bandpass',520);howl.f.Q.value=5}}catch(e){}}
-addEventListener('pointerdown',audioStart);
+addEventListener('pointerdown',audioStart);addEventListener('pointerup',audioStart); /* iPhone разрешает звук, когда палец отпустили */
 const TUNE=[523,0,659,0,784,0,659,0,698,0,880,0,784,0,0,0,587,0,698,0,880,0,698,0,784,0,659,0,523,0,0,0];
 /* v — скорость, carve — как резко поворачивают, kind — участок: на льду звук тонкий, на мосту глухой */
 function ambience(running,v,air,carve=0,kind=''){

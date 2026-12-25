@@ -19,5 +19,5 @@ function ghostAt(t){
 }
 function ghostSave(dist){
   if(ghost.rec.length<6)return;
-  if(!S.ghost||S.ghost.level!==S.level||S.ghost.track!==TRACK||dist>S.ghost.dist)S.ghost={track:TRACK,level:S.level,dist,d:ghost.rec.slice()};
+  if(!S.ghost||S.ghost.level!==S.level||S.ghost.track!==TRACK||dist>S.ghost.dist)S.ghost={track:TRACK,way:TR.fork&&run.way||'',level:S.level,dist,d:ghost.rec.slice()};
 }

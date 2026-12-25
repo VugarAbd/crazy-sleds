@@ -18,6 +18,7 @@ function admChapter(n){
   S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,took:S.took,ghost:S.ghost};
   for(const k in S.ch)if(+k>n)delete S.ch[k];
   const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),mine||{});
+  S.tales=S.tales.filter(id=>MOUNTS.some(m=>m.id===id&&m.from<n)); /* книгу этой горы покажем снова */
 }
 function admin(){
   const again=!!$('mB').querySelector('.adm:not(.pl)')&&!$('modal').classList.contains('hide'),top=again?$('mB').scrollTop:0;if(!again)admAsk='';
@@ -29,14 +30,14 @@ function admin(){
     <div class="big"><button id="admPl">👥 ${L('Игроки','Players')}</button><button id="admNw">📢 ${L('Объявление','Message')}</button></div>
     <h3>${L('Мой прогресс на этом телефоне','My progress on this phone')}</h3>
     <h3>${L('Текущая глава','Current chapter')}</h3><small>${L('Все до неё станут пройденными, все после закроются','All before it become passed, all after it close')}</small>
-    <div class="chips">${WORLDS.map((w,i)=>`<button data-g="${i+1}" class="${i+1===S.max?'cur':''}">${i+1}</button>`).join('')}</div>
-    <h3>${L('Навыки в главе ','Skills in chapter ')+S.level}</h3>${UPS.map(([k,i,n])=>step('up-'+k,i+' '+tr(n),S.up[k]+1)).join('')}
-    ${wide('chap',L('Сбросить главу ','Reset chapter ')+S.level)}
+    ${MOUNTS.map((m,mi)=>`<small>${L(...m.name)}</small><div class="chips">${WORLDS.map((w,i)=>w.mt===mi?`<button data-g="${i+1}" class="${i+1===S.max?'cur':''}">${w.no}</button>`:'').join('')}</div>`).join('')}
+    <h3>${L('Навыки: ','Skills: ')+chapLabel(S.level)}</h3>${UPS.map(([k,i,n])=>step('up-'+k,i+' '+tr(n),S.up[k]+1)).join('')}
+    ${wide('chap',L('Сбросить: ','Reset: ')+chapLabel(S.level))}
     <h3>${L('Кошелёк','Wallet')}</h3>${num('coins','🪙 '+L('Монеты','Coins'))}${num('gems','💎 '+L('Алмазы','Gems'))}${num('chicks','🐣 '+L('Птенцы','Chicks'))}${num('bank','🏦 '+L('Копилка деревни','Village bank'))}
     <h3>${L('Герой: ','Hero: ')+heroName()}</h3>${step('lv',L('Уровень','Level'),h.lv)}${step('pts',L('Свободные очки','Free points'),h.pts)}${wide('hero',L('Сбросить героя','Reset hero'))}
     <h3>${L('Ящик и задания','Chest and quests')}</h3>${wide('chest',L('Открыть ящик сейчас','Make the chest ready'))}${wide('quest',L('Новые задания','New quests'))}
     <h3>${L('Весь прогресс','All progress')}</h3>${wide('all',L('Сбросить всё, как новый игрок','Reset everything, like a new player'),1)}
-    <button class="wide" data-w="undo" ${undo?'':'disabled'}>↩️ ${L('Вернуть, как было до сброса','Undo the last reset')}</button>${wide('hide',L('Спрятать админку','Hide admin'))}</div>`);
+    <button class="wide" data-w="undo" ${undo?'':'disabled'}>↩️ ${L('Вернуть, как было до сброса','Undo the last reset')}</button>${wide('hide',L('Спрятать админку','Hide admin'))}</div>`,()=>taleShow()); /* перешёл на новую гору — сразу книга */
   $('mB').scrollTop=top;$('admPl').onclick=()=>{sfx.gem();plGate(players)};$('admNw').onclick=()=>{sfx.gem();plGate(newsEdit)};
   const done=()=>{save();toMenu();admin()},all=(q,f)=>$('mB').querySelectorAll(q).forEach(b=>b.onclick=()=>{sfx.coin();f(b)});
   const shift=(id,d)=>{const h=heroX();

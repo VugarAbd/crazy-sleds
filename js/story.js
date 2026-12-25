@@ -1,9 +1,9 @@
 'use strict';
 /* ---------- КНИГА: история перед первым запуском. Все рисунки сделаны кодом, страница = текст + функция рисунка.
-   Новая страница = новая запись в PAGES. Показать снова: настройки ⚙️ → История. Убрать: удали js/story.js из index.html ---------- */
+   Новая страница = новая запись в PAGES (Шахдаг) или BAZAR. Книги гор собраны в BOOKS. Показать снова: настройки ⚙️ → История. Убрать: удали js/story.js из index.html ---------- */
 (()=>{
 const K='#17203a',TAU=Math.PI*2,W=360,H=390;
-let box=null,c=null,cv=null,page=0,t=0,raf=0,last=0,onEnd=null,busy=false,said={};
+let PG=[],box=null,c=null,cv=null,page=0,t=0,raf=0,last=0,onEnd=null,busy=false,said={};
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seg=(a,b)=>clamp((t-a)/(b-a),0,1),ease=k=>1-Math.pow(1-clamp(k,0,1),3),once=(id,at,f)=>{if(t>=at&&!said[id]){said[id]=1;if(typeof ac!=='undefined'&&ac&&ac.state==='running')f()}};
 const pop=at=>{const k=seg(at,at+.35);return k<=0?0:k>=1?1:1+Math.sin(k*Math.PI)*.18-(1-k)*(1-k)};
@@ -130,13 +130,119 @@ const PAGES=[
    once('boom',1.7,()=>sfx.launch())}}
 ];
 
+/* козёл Аркадий: ушанка с рогами, борода, шарф. o: look, arm [левая, правая], step, mouth, wide (глаза на лбу), stick, rope */
+function goat(x,y,k,o={}){const w='#f6eedb',fur='#8a5530',dk='#4a3a2c',[lx,ly]=o.look||[0,0],[a1,a2]=o.arm||[.25,.25],st=Math.sin(o.step||0)*(o.step?1:0);
+  at(x,y,k,o.a||0,()=>{c.lineJoin=c.lineCap='round';
+    for(const[s,v]of[[-1,st],[1,-st]])at(s*13,-4-Math.max(0,v)*7,1,0,()=>{shape('M-8 -14H8L10 3H-10z',w);shape('M-10 -3H10V5H-10z',dk,2.5)});
+    for(const[s,v]of[[-1,a1],[1,a2]])at(s*27,-52,1,-s*v,()=>{oval(s*3,15,9,19,w,3,-s*.12);oval(s*5,33,7.5,7,dk,2.5)});
+    oval(0,-38,31,33,w);for(let i=0;i<7;i++)rope(`M${-16+(i%4)*10} ${-44+(i%3)*12}q5 6 10 0`,'#d9ccb0',2.5);
+    if(o.rope){rope('M-24 -58Q6 -48 26 -20',K,10);rope('M-24 -58Q6 -48 26 -20','#d9b98a',5)}
+    oval(0,-64,25,8,'#e23b3b');shape(`M10 -62Q${28+Math.sin(t*6)*4} -64 44 ${-54+Math.sin(t*7)*6}L41 ${-43+Math.sin(t*7)*6}Q26 -52 8 -52z`,'#e23b3b');
+    at(0,-88,1,o.tilt||0,()=>{
+      for(const s of[-1,1])shape(`M${s*9} -20Q${s*14} -44 ${s*33} -46Q${s*25} -36 ${s*22} -18z`,'#c9a36a');
+      oval(0,0,27,26,w);
+      for(const s of[-1,1])at(s*26,-4,1,-s*(.12+Math.sin(t*5)*.06+(o.wide?.7:0)),()=>oval(s*2,10,8,17,fur));
+      shape('M-28 -8Q-26 -34 0 -34Q26 -34 28 -8Q0 -18 -28 -8z',fur);shape('M-29 -6Q0 -18 29 -6L28 -14Q0 -26 -28 -14z','#ead9b8',2.5);oval(0,-17,4,4,'#e23b3b',2);
+      for(const s of[-1,1]){const g=o.wide?1.45:1;oval(s*10,-1,7.5*g,8.5*g,'#fff',2.5);oval(s*10+lx*4,0+ly*4,o.wide?2.6:4,o.wide?3:4.6,K,0);if(!o.wide)oval(s*10+lx*4+1.4,-2+ly*4,1.5,1.7,'#fff',0)}
+      const j=o.mouth?10:0;shape(`M-9 ${20+j}Q-9 ${34+j} 2 ${50+j}Q3 ${36+j} 9 ${20+j}z`,'#e6dcc3',2.5);rope(`M-2 ${26+j}Q-1 ${34+j} 1 ${40+j}`,'#b9ab8c',2);
+      if(j)oval(0,22,9.5,11,'#5a1020',2.5);oval(0,12,12.5,12.5,'#fbe3d3');rope('M-6 8L-3 11M6 8L3 11M0 13V17M0 17Q-4 21 -8 18M0 17Q4 21 8 18',K,2.4)});
+    if(o.stick)at(38,-34,1,.1,()=>rope('M0 -44V40',K,8)||rope('M0 -44V40','#8a5a33',4))})}
+/* кочан капусты */
+const cabbage=(x,y,k)=>at(x,y,k,0,()=>{oval(0,0,20,18,'#5fae4a');shape('M-20 2Q-26 -14 -8 -18Q-16 -4 -8 14z','#86cf62',2.5);shape('M20 2Q26 -14 8 -18Q16 -4 8 14z','#86cf62',2.5);oval(0,0,10,14,'#b6e88a',2.5);rope('M0 10V-8M0 0L-6 -6M0 0L6 -6','#5fae4a',2)});
+/* Метель: злая снежная туча с лицом. blow 0..1 — дует */
+function storm(x,y,k,blow=0){at(x,y,k,Math.sin(t*.8)*.04,()=>{
+  for(let i=0;i<16;i++){const a=i/16*TAU+t*.35,q=1+.12*Math.sin(t*2+i*2);oval(Math.cos(a)*104*q,Math.sin(a)*46*q,40,30,i%2?'#8f9fd4':'#7686c0',0)}
+  for(let i=0;i<12;i++){const a=-i/12*TAU-t*.5;oval(Math.cos(a)*76,Math.sin(a)*32-4,36,28,i%2?'#c3cff2':'#aebce8',0)}
+  oval(0,0,84,46,'#dfe7fb',0);
+  for(const s of[-1,1])rope(`M${s*120} ${-20+Math.sin(t*3+s)*6}q${s*40} -30 ${s*66} 4q${s*4} 22 ${s*-16} 18`,'#c3cff2',9);
+  for(const s of[-1,1]){shape(`M${s*12} -8L${s*52} -24Q${s*56} 4 ${s*32} 6Q${s*16} 6 ${s*12} -8z`,'#2a2f6a',0);oval(s*32+Math.sin(t*1.3)*3,-6,5,5.5,'#7df0ff',0);rope(`M${s*6} -16L${s*58} -36`,'#5a68a8',7)}
+  if(blow>.05)oval(0,25,12+blow*4,11+blow*5,'#2a2f6a',0);else shape('M-26 20Q0 34 26 20Q0 26 -26 20z','#2a2f6a',0)})}
+const egg=(x,y,k,a)=>at(x,y,k,a,()=>{shape('M0 -24Q18 -12 18 6Q16 24 0 24Q-16 24 -18 6Q-18 -12 0 -24z','#fff3dc');oval(-6,-4,2.4,2,'#e7cfa6',0);oval(7,6,3,2.4,'#e7cfa6',0);oval(-3,13,2.4,2,'#e7cfa6',0)});
+/* салют */
+const burst=(x,y,at0,col)=>{const q=(t-at0)%3.2;if(q<0||q>1.1)return;c.globalAlpha=1-q/1.1;for(let i=0;i<12;i++){const a=i/12*TAU,d0=ease(q/1.1)*44;oval(x+Math.cos(a)*d0,y+Math.sin(a)*d0+q*q*14,3.4,3.4,col,0)}c.globalAlpha=1};
+/* Базардюзю издали: широкая пирамида */
+const bazarMt=(x,y,k)=>at(x,y,k,0,()=>{shape('M-210 0L-150 -54L-118 -50L-78 -106L-40 -132L0 -186L16 -190L58 -140L92 -120L134 -66L160 -60L216 0z','#7a6aa6',0);shape('M16 -190L58 -140L92 -120L134 -66L160 -60L216 0H70L46 -70L58 -104L26 -138z','#64558e',0);shape('M-78 -106L-40 -132L0 -186L16 -190L58 -140L92 -120L104 -104L84 -98L66 -114L48 -88L28 -118L8 -90L-10 -120L-30 -90L-46 -106L-62 -88z','#fff',0)});
+
+const BAZAR=[
+ {ru:'Шахдаг пройден! Все птенцы дома, аул гуляет до ночи. И только <b>один кубик льда</b> никак не тает.',
+  en:'Shahdag is done! All the chicks are home and the village parties all night. Only <b>one ice cube</b> refuses to melt.',
+  draw(){sky('#141d55','#54479a','#ff9f7a');mountain(188,232,1.05,'#5b5590','#494478','#e8def5');at(204,42,1,0,()=>{rope('M0 4V-22','#8a5a33',3);shape(`M0 -22H20L${16+Math.sin(t*6)*2} -16L20 -10H0z`,'#e23b3b',2)});
+   burst(76,70,.3,'#ffd23f');burst(290,84,1.1,'#7df0ff');burst(180,54,2,'#ff7f9c');
+   home(44,258,.95);home(118,246,.72,true,'#a08a78');home(312,258,1,true,'#a68d74');home(244,248,.7);ground(258,'#dfe6fb');ground(300,'#f3f6ff');
+   rope('M-4 128Q90 178 180 146T364 126',K,3);for(let i=0;i<12;i++){const x=14+i*30,y=x<180?128+Math.sin(x/180*Math.PI)*28+x*.1:146-Math.sin((x-180)/184*Math.PI)*-8-(x-180)*.1,q=Math.sin(t*4+i)*2;shape(`M${x-8} ${y}H${x+8}L${x+q} ${y+18}z`,['#e23b3b','#ffc21a','#2f9df0','#2fb56a'][i%4],2)}
+   const h=(i,v=8)=>Math.abs(Math.sin(t*v+i))*13;
+   peng(58,318-h(0,5)*.4,.86,{papaha:'#4a4038',tash:1,a:Math.sin(t*5)*.1,wing:[1.6+Math.sin(t*5)*.8,1.6-Math.sin(t*5)*.8],shut:1});peng(306,318-h(1,5)*.4,.8,{specs:1,a:-Math.sin(t*5)*.1,wing:[1.6-Math.sin(t*5)*.8,1.6+Math.sin(t*5)*.8]});
+   for(const[x,y,i]of[[112,336,0],[148,320,1],[252,338,2],[214,318,3]])chick(x,y-h(i),.5,{wing:[2+Math.sin(t*9+i),2-Math.sin(t*9+i)],mouth:Math.sin(t*4+i)>0});
+   const g=.5+Math.sin(t*3)*.2;c.globalAlpha=g*.5;oval(182,344,64,46,'#8fdcff',0);c.globalAlpha=1;cube(182,376,.92,{look:[Math.sin(t*1.4),-.2]});
+   bubble(182,262,'?',pop(2.2),0,'#fff6cf');snow(20,-8,24);once('b1',.3,()=>tone(700,.2,'triangle',.07,1300));once('b2',1.1,()=>tone(600,.2,'triangle',.07,1200));once('q',2.2,()=>sfx.coin())}},
+ {ru:'Лёд треснул. Птенец отряхнулся и вытащил из-под крыла <b>обрывок карты</b>: снег, море и тысячи пингвинов. «Это же наш дом!»',
+  en:'The ice cracked. The chick shook himself and pulled <b>a torn piece of a map</b> from under his wing: snow, sea and thousands of penguins. “That is our home!”',
+  draw(){sky('#1d2a6b','#5f63b0','#c8b6e6');for(let i=0;i<14;i++)at(180,150,1,i*TAU/14+t*.12,()=>shape('M0 0L-20 -330H20z','#ffffff14',0));ground(318,'#e8eefd');
+   const o=ease(seg(.9,1.5)),hy=ease(seg(1.3,2));
+   if(hy>0)at(180,150-(1-hy)*-90,[hy,hy],Math.sin(t*1.2)*.03,()=>{const P0='M-132 -92L-60 -100L4 -92L70 -102L130 -92L124 -40L136 2L118 34L128 70L74 82L52 66L10 84L-40 74L-74 88L-134 78L-126 20L-138 -30z';shape(P0,'#f4e3b8',4);const p=new Path2D(P0);c.save();c.clip(p);
+      shape('M-150 -110H150V-34Q100 -52 60 -34Q20 -16 -30 -36Q-80 -54 -150 -30z','#8fd0ef',0);for(let i=0;i<5;i++)rope(`M${-110+i*52} ${-72+(i%2)*16}q9 -8 18 0t18 0`,'#fff',3);
+      shape('M-150 -26Q-80 -50 -30 -32Q20 -12 60 -30Q100 -48 150 -30V100H-150z','#fff',0);shape('M40 -62L62 -88L78 -70L92 -84L108 -58z','#d5ecfa',2.5);
+      for(let i=0;i<30;i++){const x=-114+(i*.61803%1)*228,y=-12+i*2.5,j=Math.max(0,Math.sin(t*5+i*1.7))*4,z=.8+i*.013;at(x,y-j,z,0,()=>{oval(0,0,6.5,9.5,'#26304f',0);oval(0,2,4,6.5,'#fff',0);oval(0,-4,2.4,1.7,'#ffa51f',0)})}c.restore();
+      rope('M-124 60Q-80 36 -58 54T-6 44','#e23b3b00',4);c.setLineDash([7,7]);rope('M126 64Q92 40 60 58T-14 50','#e23b3b',4);c.setLineDash([]);rope('M-26 42L-12 56M-12 42L-26 56','#e23b3b',5)});
+   if(o<1){c.globalAlpha=1-o;cube(180,352,1.05,{look:[0,-.3]});c.globalAlpha=1;if(t>.5)rope('M160 300L178 316L170 334L190 350',K,3)}
+   if(o>0){for(let i=0;i<10;i++){const q=(t-.9)*1.7;if(q<1.4)at(180+Math.cos(i*1.9)*q*110,310-Math.sin(i%4+1)*q*90+q*q*110,.6,q*6+i,()=>shape('M-14 -8L10 -14L14 10L-8 12z','#bfeaff',2))}
+     chick(180,366-Math.abs(Math.sin(t*6))*6*o,1,{wing:[2.6,2.6],look:[0,-.8],mouth:1})}
+   peng(66,372,.92,{hat:1,scarf:1,look:[.5,-.9],wing:t>2.4?[1.6,1.6]:[.3,.3],mouth:t>2.4});peng(300,372,.82,{papaha:'#4a4038',tash:1,look:[-.6,-.9],wing:[.2,.9]});
+   bubble(92,268,L('Дом!','Home!'),pop(2.8),-10);snow(14,-6,20);once('cr',.5,()=>tone(900,.05,'square',.05,400));once('br',.9,()=>sfx.smash());once('mp',1.4,()=>sfx.gem())}},
+ {ru:'«Этот берег видно только с горы повыше, — сказал козёл Аркадий. — <b>Базардюзю, 4466 метров!</b> Я с тобой. Там, говорят, растёт капуста».',
+  en:'“You can only see that shore from a taller mountain,” said Arkady the goat. “<b>Bazarduzu, 4466 metres!</b> I am coming too. They say cabbage grows there.”',
+  draw(){sky('#5a4aa6','#e48aa0','#ffd9a6');oval(300,84,30,30,'#ffe7a8',0);bazarMt(186,266,1.02+Math.sin(t*.5)*.005);for(const[x,y,q]of[[30,250,40],[130,262,50],[250,256,58],[344,248,44]])oval(x+Math.sin(t*.5+x)*5,y,q*1.4,q*.42,'#fff',0);
+   const f=pop(1);if(f>0)at(200,74,f,0,()=>{rope('M0 0V-34',K,7);rope('M0 0V-34','#8a5a33',3);c.font='900 17px system-ui,Roboto,sans-serif';const tx=L('4466 м','4466 m');shape(`M0 -36H${70+Math.sin(t*6)*3}L${62+Math.sin(t*6)*3} -23L70 -10H0z`,'#e23b3b');c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(tx,6,-22)});
+   ground(300);pine(16,308,.9);pine(346,312,1);
+   goat(244,366,1.2,{look:[-.6,-.4],arm:[.3,2.3+Math.sin(t*3)*.12],mouth:t>.6&&t<4&&Math.sin(t*12)>0,stick:0});peng(112,370,1.12,{hat:1,scarf:1,look:[.6,-.9],wing:[.3,.3],tilt:.06});chick(176,380,.55,{look:[.5,-.8]});
+   const m=pop(2.6);if(m>0){at(312,196,m,0,()=>{oval(0,0,38,30,'#fff');cabbage(0,2,.95+Math.sin(t*4)*.05)});oval(296,238,8*m,6.5*m,'#fff',2.5);oval(286,252,5*m,4*m,'#fff',2.5)}
+   snow(14,-6,18);once('me',.6,()=>tone(300,.4,'sawtooth',.05,260));once('fl',1,()=>sfx.whoosh?sfx.whoosh():sfx.crunch());once('cb',2.6,()=>sfx.coin())}},
+ {ru:'Шли три дня: по льду, по ущелью, по узкой тропе над пропастью. Аркадий тянул сани на верёвке и <b>пел</b>. Лучше бы он не пел.',
+  en:'They walked for three days: over ice, through a gorge, along a narrow path above the abyss. Arkady pulled the sled on a rope and <b>sang</b>. He should not have.',
+  draw(){sky('#20407a','#7db2dd','#dff2ff');shape('M0 0H96L78 60L104 120L74 190L98 260L60 390H0z','#33557c',0);shape('M0 0H52L38 80L60 160L30 260L40 390H0z','#274668',0);shape('M360 0H276L296 70L262 130L290 210L268 390H360z','#33557c',0);shape('M360 0H322L330 90L306 170L326 280L316 390H360z','#274668',0);
+   for(const[x,y,h]of[[70,60,40],[88,122,30],[276,132,36],[300,72,28]])shape(`M${x-7} ${y}H${x+7}L${x} ${y+h}z`,'#bfeaff',2);
+   c.globalAlpha=.5;for(let i=0;i<4;i++)oval(180+Math.sin(t*.5+i*2)*30,352+i*9,110,16,'#fff',0);c.globalAlpha=1;
+   /* тропа */ shape('M-10 330L92 306L176 286L262 250L370 214V262L268 296L180 328L96 346L-10 372z','#52749c',3);shape('M-10 330L92 306L176 286L262 250L370 214V224L264 260L178 296L94 316L-10 341z','#fff',0);
+   const y=x=>x<176?330-(x+10)*.237:286-(x-176)*.4,j=(t*26)%34,hx=246,sx=92+Math.sin(t*3)*3;
+   for(let i=0;i<6;i++){const x=hx-30-i*34-j+34;if(x>0&&x<hx-14)oval(x,y(x)+6,5,2.4,'#b9cbe8',0,-.35)}
+   rope(`M${hx-6} ${y(hx)-46}Q${(hx+sx)/2} ${y(170)-14+Math.sin(t*6)*3} ${sx+42} ${y(sx+42)-22}`,K,7);rope(`M${hx-6} ${y(hx)-46}Q${(hx+sx)/2} ${y(170)-14+Math.sin(t*6)*3} ${sx+42} ${y(sx+42)-22}`,'#d9b98a',3.5);
+   peng(sx-12,y(sx)-20,.72,{hat:1,scarf:1,shut:1,wing:[2.9,2.9],a:-.22,cross:1});sled(sx,y(sx)-26,.36,-.24,1,0);
+   const sing=Math.sin(t*5)>-.3;goat(hx,y(hx)+4,.96,{rope:1,step:t*6,a:.12,look:[.6,-.8],arm:[.6+Math.sin(t*6)*.4,1.9],mouth:sing,tilt:-.18});
+   c.font='900 26px system-ui,Roboto,sans-serif';c.textAlign='center';for(let i=0;i<4;i++){const q=(t*.5+i*.25)%1;c.globalAlpha=Math.sin(q*Math.PI);c.lineWidth=5;c.strokeStyle=K;const nx=hx+22-q*54+Math.sin(q*9+i)*10,ny=150-q*96;c.strokeText(i%2?'♪':'♫',nx,ny);c.fillStyle='#ffd23f';c.fillText(i%2?'♪':'♫',nx,ny)}c.globalAlpha=1;
+   bubble(150,124,L('МЕ-Е-Е-Е!','BAA-A-A-A!'),pop(.8)*(1+Math.sin(t*14)*.02),50);snow(40,-40,50);
+   [.8,1.3,1.8,2.3].forEach((q,i)=>once('n'+i,q,()=>tone([392,330,440,294][i],.42,'sawtooth',.05,[380,350,410,300][i])))}},
+ {ru:'А с неба за ними следила <b>Метель</b>. Это она когда-то украла пингвиньи яйца и разбросала по горам. Одно докатилось <b>до аула у Шахдага</b>…',
+  en:'From the sky <b>the Blizzard</b> was watching them. Long ago she stole the penguin eggs and scattered them over the mountains. One rolled all the way <b>to a village near Shahdag</b>…',
+  draw(){sky('#0c1138','#2d3677','#6a6fb0');const bl=clamp(Math.sin(t*1.1)*1.4,0,1);
+   mountain(66,318,.62,'#4a5390','#3b4378','#cfd9f5');at(296,322,.6,0,()=>bazarMt(0,0,1));mountain(182,320,.42,'#4a5390','#3b4378','#cfd9f5');c.fillStyle='#c9d5f3';c.fillRect(0,312,W,90);ground(322,'#dfe7fa');
+   home(270,350,.5);home(304,354,.55,true,'#a68d74');home(336,350,.48);
+   for(let i=0;i<4;i++){const q=(t*.32+i*.27)%1,x=[70,150,232,322][i]+Math.sin(q*8+i)*18+q*10;c.globalAlpha=Math.min(1,q*5,(1-q)*6);egg(x,170+q*150,.62,q*9+i);c.globalAlpha=1}
+   storm(180,96,1.04,bl);for(let i=0;i<7;i++){const q=(t*.7+i*.143)%1;c.globalAlpha=Math.sin(q*Math.PI)*.8;rope(`M${20+i*48} ${160+q*130}q18 -10 34 0t30 -4`,'#dfe7fb',3)}c.globalAlpha=1;
+   const e=clamp(t/3.4,0,1),ex=20+ease(e)*206,ey=352-Math.abs(Math.sin(e*13))*18*(1-e);egg(ex,ey,1,ex*.06);if(e>=1)at(226,300,pop(3.5),0,()=>shape('M0 -14L4 -4L14 0L4 4L0 14L-4 4L-14 0L-4 -4z','#ffd23f',2.5));
+   snow(70,-70,60,2.4);once('w',.1,()=>shh('bandpass',380,820,3.4,.17,0,3));once('ov',3.5,()=>tone(520,.5,'triangle',.08,780))}},
+ {ru:'Вершина! «Только тихо, — шепчет Аркадий. — <b>Здесь лавины</b>». И тут он увидел далеко внизу что-то зелёное…',
+  en:'The summit! “Keep quiet,” whispers Arkady. “<b>There are avalanches here.</b>” And then, far below, he saw something green…',
+  draw(){const sh=t>3.4,q=sh?Math.min(1,(t-3.4)/2):0,jx=sh?Math.sin(t*60)*3*(1-q*.5):0;c.save();c.translate(jx,0);sky('#2b2f86','#b98fd0','#ffe3da');mountain(306,300,.6,'#8d86c0','#7a72ae');
+   shape('M-10 150L60 96L150 60L214 88L262 160L300 236L372 300V400H-10z','#7a6aa6',0);shape('M-10 150L60 96L150 60L214 88L262 160L300 236L372 300V330L290 268L250 190L200 116L150 92L70 128L-10 190z','#fff',0);
+   at(150,64,1,sh?Math.sin(t*30)*.05-.2*q:0,()=>{rope('M0 0V-44',K,7);rope('M0 0V-44','#8a5a33',3);shape(`M0 -46H${66+Math.sin(t*6)*3}L${58+Math.sin(t*6)*3} -33L66 -20H0z`,'#e23b3b');c.fillStyle='#fff';c.font='900 16px system-ui,Roboto,sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText(L('4466 м','4466 m'),5,-32)});
+   if(sh)for(let i=0;i<40;i++){const p=(i*.618%1),x=-20+p*250*q+i%5*12,y=108-Math.sin(p*3)*46*q+(i%7)*11*q+q*70*p,rr=(9+(i%4)*6)*Math.min(1,q*2);oval(x,y+Math.sin(t*14+i)*4,rr,rr*.92,i%3?'#fff':'#dbe6fb',2)}
+   ground(330);ground(352,'#e8eefc',8);
+   const see=t>2.2,yell=t>2.9;cabbage(336,366,.5+.04*Math.sin(t*6));if(see&&!sh)at(336,342,1,t,()=>shape('M0 -9L2 -2L9 0L2 2L0 9L-2 2L-9 0L-2 -2z','#fff',0));
+   goat(236,374-(yell?Math.abs(Math.sin(t*12))*8:0),1.25,{look:see?[1,.6]:[-.8,.1],wide:see,mouth:yell||(t>.4&&t<1.8&&Math.sin(t*9)>0),arm:yell?[2.4,2.4]:see?[.3,1.5]:[2.1,.3],a:yell?.08:0});
+   peng(98,376,1.14,{hat:1,scarf:1,look:sh?[-.6,-.9]:[.7,-.2],wing:sh?[2.6,2.6]:yell?[.2,2.2]:[.3,.3],mouth:sh,shut:yell&&!sh});
+   c.restore();
+   if(!see)bubble(170,214,L('Тс-с-с…\nлавины','Shhh…\navalanches'),pop(.4),30);if(yell)bubble(176,sh?204:206,L('КАПУСТА-А-А!','CABBAGE!!!'),pop(2.9)*(1.12+Math.sin(t*22)*.04),44,'#e9ffd9');
+   snow(40,-50,40);once('sh',.4,()=>shh('highpass',4000,5000,.5,.05));once('se',2.2,()=>sfx.gem());once('ye',2.9,()=>tone(360,.9,'sawtooth',.09,300));once('av',3.4,()=>{shh('lowpass',300,80,2.6,.35,0,1.2);tone(46,2.4,'sine',.2,34)})}}
+];
+const BOOKS={shah:PAGES,bazar:BAZAR};
+
 /* ---------- книга ---------- */
-function setPage(){const p=PAGES[page];t=0;said={};box.querySelector('.stT').innerHTML=S.lang==='en'?p.en:p.ru;box.querySelector('.stD').innerHTML=PAGES.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
-  box.querySelector('.stN').textContent=page===PAGES.length-1?L('ПОЕХАЛИ! 🛷',"LET'S GO! 🛷"):L('Дальше','Next');box.querySelector('.stB').style.visibility=page?'visible':'hidden'}
-function paint(){const k=cv.width/W;c.setTransform(k,0,0,k,0,0);c.lineJoin=c.lineCap='round';PAGES[page].draw()}
+function setPage(){const p=PG[page];t=0;said={};box.querySelector('.stT').innerHTML=S.lang==='en'?p.en:p.ru;box.querySelector('.stD').innerHTML=PG.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
+  box.querySelector('.stN').textContent=page===PG.length-1?L('ПОЕХАЛИ! 🛷',"LET'S GO! 🛷"):L('Дальше','Next');box.querySelector('.stB').style.visibility=page?'visible':'hidden'}
+function paint(){const k=cv.width/W;c.setTransform(k,0,0,k,0,0);c.lineJoin=c.lineCap='round';PG[page].draw()}
 /* старая страница переворачивается, под ней уже новая */
 function turn(d){
-  if(busy)return;const n=page+d;if(n<0)return;if(n>=PAGES.length){close();return}
+  if(busy)return;const n=page+d;if(n<0)return;if(n>=PG.length){close();return}
   const old=box.querySelector('.stP'),leaf=old.cloneNode(true),lc=leaf.querySelector('canvas');lc.getContext('2d').drawImage(cv,0,0);leaf.classList.add('leaf',d>0?'fwd':'bak');
   page=n;setPage();paint();shh('bandpass',900,3200,.28,.14);if(calm)return;
   busy=true;box.querySelector('.stW').appendChild(leaf);setTimeout(()=>{leaf.remove();busy=false},window.__test?0:520);
@@ -147,18 +253,18 @@ function frame(now){if(!box)return;const dt=last?Math.min(.05,(now-last)/1000):0
   if(typeof ac!=='undefined'&&ac&&ac.state==='running')ambience(false,0,false);
   raf=requestAnimationFrame(frame)}
 function close(){if(!box)return;cancelAnimationFrame(raf);box.remove();box=null;window.storyHold=false;S.story=true;save();const f=onEnd;onEnd=null;if(f)f()}
-window.story=end=>{
-  if(box)return;onEnd=end;page=0;busy=false;last=0;window.storyHold=true;
+window.story=(end,id)=>{
+  if(box)return;PG=BOOKS[id]||PAGES;onEnd=end;page=0;busy=false;last=0;window.storyHold=true;
   box=document.createElement('div');box.id='story';
   box.innerHTML=`<button class="stS">${L('Пропустить','Skip')}</button><div class="stW"><div class="stP"><canvas></canvas><div class="stT"></div></div></div><div class="stD"></div><div class="stR"><button class="stB">‹</button><button class="stN"></button></div>`;
   document.body.appendChild(box);cv=box.querySelector('canvas');const d=Math.min(devicePixelRatio||1,2.5);cv.width=W*d;cv.height=H*d;c=cv.getContext('2d');setPage();paint();
   box.querySelector('.stS').onclick=close;box.querySelector('.stN').onclick=()=>turn(1);box.querySelector('.stB').onclick=()=>turn(-1);
   /* касание или свайп по странице тоже листает */
-  let x0=null;const w=box.querySelector('.stW');w.addEventListener('pointerdown',e=>x0=e.clientX);w.addEventListener('pointerup',e=>{if(x0===null)return;const m=e.clientX-x0;x0=null;if(m>40)turn(-1);else if(m<-40||page<PAGES.length-1)turn(1)});
+  let x0=null;const w=box.querySelector('.stW');w.addEventListener('pointerdown',e=>x0=e.clientX);w.addEventListener('pointerup',e=>{if(x0===null)return;const m=e.clientX-x0;x0=null;if(m>40)turn(-1);else if(m<-40||page<PG.length-1)turn(1)});
   if(!window.__test)raf=requestAnimationFrame(frame);
 };
 window.storyBack=()=>{if(!box)return false;if(page)turn(-1);else close();return true};
-window.__st={step(s){t+=s;paint()},get page(){return page},get open(){return !!box},turn,n:PAGES.length};
+window.__st={step(s){t+=s;paint()},get page(){return page},get open(){return !!box},turn,get n(){return PG.length}};
 /* первый запуск: книга, потом сразу рогатка. Тем, кто уже играл, один раз покажем и вернём в меню */
 if(!S.story&&(!window.__test||window.__story))story(()=>{const go=()=>{if(!S.runs&&$('modal').classList.contains('hide'))toAim();else menuPopups()};nickNeed()&&$('modal').classList.contains('hide')?nickAsk(go):go()});
 })();

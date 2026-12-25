@@ -13,7 +13,7 @@ const fMat=new THREE.PointsMaterial({color:0xffffff,size:.2,map:dot,transparent:
 const flakes=new THREE.Points(fGeo,fMat);flakes.frustumCulled=false;scene.add(flakes);
 const wrap=(v,n)=>((v%n)+n)%n;
 function weatherStep(dt,s){
-  const on=st==='run'&&run?TR.kind(Math.max(0,s))!=='tunnel'&&WX.plan.find(p=>s>=p.s0&&s<p.s1)||null:null,kind=on?on.kind:'';
+  const on=st==='run'&&run?!['tunnel','cave'].includes(TR.kind(Math.max(0,s)))&&WX.plan.find(p=>s>=p.s0&&s<p.s1)||null:null,kind=on?on.kind:'';
   if(kind!==WX.now){WX.now=kind;
     if(on){WX.dir=on.dir;const t=kind==='snow'?L('❄️ Снегопад!','❄️ Snowfall!'):L('💨 Ветер! Держи санки','💨 Wind! Hold the sled'),h=$('hint');h.textContent=t;setTimeout(()=>{if(h.textContent===t)h.textContent=''},2200)}}
   /* чем выше, тем сильнее: на 4000 м метель и шквал, к 2000 м почти стихает, у аула снежинки редкие */

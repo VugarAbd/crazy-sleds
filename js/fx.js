@@ -46,8 +46,8 @@ function trailBuild(){
   /* поперёк: край, снежный бортик, глубокий след, светлое дно */
   const C=[[snow,0],[snow,.95],[g2,.9],[g,.62],[g,.62],[g2,.9],[snow,.95],[snow,0]],Y=[.02,.2,.07,.04,.04,.07,.2,.02];
   let n=0;const N=tPts.length;
-  for(let i=0;i<N;i++){const p=tPts[i],h=TR.H(p.s),cx=TR.C(p.s)+p.u,age=Math.min(1,i/40,p.br?0:1,(tPts[i+1]&&tPts[i+1].br)?0:1);
-    for(let k=0;k<TV;k++){const j=i*TV+k;tPos.set([cx+XS[k],h+Y[k]+.02,-p.s],j*3);const[c,a]=C[k];tCol.set([c.r,c.g,c.b,a*Math.max(i>N-3?.8:0,age)],j*4)}}
+  for(let i=0;i<N;i++){const p=tPts[i],bk=TR.bank(p.s),h=TR.H(p.s)+bk*p.u,cx=TR.C(p.s)+p.u,age=Math.min(1,i/40,p.br?0:1,(tPts[i+1]&&tPts[i+1].br)?0:1);
+    for(let k=0;k<TV;k++){const j=i*TV+k;tPos.set([cx+XS[k],h+Y[k]+.02+bk*XS[k],-p.s],j*3);const[c,a]=C[k];tCol.set([c.r,c.g,c.b,a*Math.max(i>N-3?.8:0,age)],j*4)}}
   for(let i=1;i<N;i++){if(tPts[i].br)continue;for(let k=0;k<TV-1;k++){const a=(i-1)*TV+k,b=a+1,c=i*TV+k,d=c+1;tIdx.set([a,b,c,b,d,c],n);n+=6}}
   tGeo.setDrawRange(0,n);tGeo.attributes.position.needsUpdate=true;tGeo.attributes.color.needsUpdate=true;tGeo.index.needsUpdate=true;
 }

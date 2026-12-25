@@ -8,7 +8,7 @@ const AF_HALF=13; /* половина длины участка вдоль тр�
 /* где стоят участки: ровные места без моста, тоннеля, обрыва и озера; стороны чередуются */
 function afPlan(tr){
   const bad=['bridge','tunnel','cliff','kick','land','lake','road','start'],end=goalDist()*M,lots=[];
-  let s=105,side=-1;
+  let s=105,side=-1;if(chapOf(tr.level).mt)return lots; /* A-frame стоят только на Шахдаге */
   while(s<end-60){
     let ok=true;for(let q=s-AF_HALF-4;q<=s+AF_HALF+4;q+=4){const g=tr.segAt(q);if(bad.includes(g.type)&&!(g.type==='start'&&q>60)){ok=false;break}}
     if(!ok||altAt(s-AF_HALF)>2000){s+=6;continue} /* дома только ниже 2000 м */
@@ -188,23 +188,24 @@ const AF_ABC={
   H:[[0,0,1.4,0,1.4,2.8,3.6,2.8,3.6,0,5,0,5,7,3.6,7,3.6,4.2,1.4,4.2,1.4,7,0,7]],
   D:[[0,0,3.5,0,5,1.5,5,5.5,3.5,7,0,7],[1.4,1.35,3,1.35,3.6,1.95,3.6,5.05,3,5.65,1.4,5.65]],
   G:[[1.4,0,3.9,0,5,1.1,5,3.8,2.7,3.8,2.7,2.6,3.6,2.6,3.6,1.35,1.9,1.35,1.4,1.85,1.4,5.15,1.9,5.65,3.6,5.65,3.6,4.8,5,4.8,5,5.9,3.9,7,1.4,7,0,5.6,0,1.4]]};
-function afSahDag(){
-  const kit=afKit();if(!kit.sahdag){
+/* word: буква, размер, подъём, поворот, крен */
+window.afLetters=(key,word)=>{
+  const kit=afKit();if(!kit[key]){
     const P=[],C=[],face=new THREE.Color(0xffffff),top=new THREE.Color(0xe3edff),side=new THREE.Color(0x6d7fa8),low=new THREE.Color(0x4b5a80),m=new THREE.Matrix4(),q=new THREE.Vector3();
     const eat=(g,mx,flat)=>{const n=g.index?g.toNonIndexed():g,a=n.attributes.position,b=n.attributes.normal;for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).applyMatrix4(mx);P.push(q.x,q.y,q.z);
       const c=flat||(b.getZ(i)>.5?face:b.getY(i)>.4?top:b.getY(i)<-.4?low:side);C.push(c.r,c.g,c.b)}};
-    /* буква, размер, подъём, поворот, крен */
-    const word=[['S',1.32,0,.16,.05],['A',1,.4,-.1,-.05],['H',1,1.3,.12,.04],['D',1.32,.7,-.06,-.03],['A',1,1.9,.14,.06],['G',1,2.4,-.1,-.05]],gap=1.5;
+    const gap=1.5;
     let x=0;const wide=word.reduce((s,w)=>s+5*w[1]+gap,-gap),wood=new THREE.Color(0x4a3b33);
-    for(const[k,z,up,yaw,roll]of word){const[o,h]=AF_ABC[k],path=(T,p)=>{const s=new T();for(let i=0;i<p.length;i+=2)i?s.lineTo(p[i]-2.5,p[i+1]):s.moveTo(p[i]-2.5,p[i+1]);s.closePath();return s};
-      const s=path(THREE.Shape,o);if(h)s.holes.push(path(THREE.Path,h));const g=new THREE.ExtrudeGeometry(s,{depth:1.7,bevelEnabled:false});
+    for(const[k,z,up,yaw,roll]of word){const[o,...holes]=AF_ABC[k],path=(T,p)=>{const s=new T();for(let i=0;i<p.length;i+=2)i?s.lineTo(p[i]-2.5,p[i+1]):s.moveTo(p[i]-2.5,p[i+1]);s.closePath();return s};
+      const s=path(THREE.Shape,o);for(const h of holes)s.holes.push(path(THREE.Path,h));const g=new THREE.ExtrudeGeometry(s,{depth:1.7,bevelEnabled:false});
       m.compose(new THREE.Vector3(x+2.5*z-wide/2,up,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12,yaw,roll)),new THREE.Vector3(z,z,1));eat(g,m);
       for(const d of[-1.6,1.6]){m.compose(new THREE.Vector3(x+(2.5+d)*z-wide/2,up-1.5,-1.4),new THREE.Quaternion().setFromEuler(new THREE.Euler(.25,0,0)),new THREE.Vector3(.35,8*z,.35));eat(G.box,m,wood)}
       x+=5*z+gap}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));kit.sahdag=g}
-  const o=new THREE.Mesh(kit.sahdag,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide}));
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));kit[key]=g}
+  const o=new THREE.Mesh(kit[key],new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide}));
   o.frustumCulled=false;o.scale.setScalar(2.75);o.rotation.set(0,-.42,.05);return o;
-}
+};
+const afSahDag=()=>afLetters('sahdag',[['S',1.32,0,.16,.05],['A',1,.4,-.1,-.05],['H',1,1.3,.12,.04],['D',1.32,.7,-.06,-.03],['A',1,1.9,.14,.06],['G',1,2.4,-.1,-.05]]);
 
 /* Шахдаг: широкая гора с длинной зубчатой вершиной и отвесными скалами.
    Камера смотрит вниз по склону, поэтому гора нарисована невысокой, а низ растворяется в дымке */
@@ -233,7 +234,7 @@ window.afBuild=()=>{
   AF.g.traverse(o=>{if(o.isSprite)o.material.dispose();else if(o.isMesh&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});
   AF.g.clear();AF.live=[];
   for(const l of AF.lots)AF.g.add(afLot(TR,l));
-  afShahdag();
+  if(!theme().mt)afShahdag();
 };
 /* лампочки, вода, гости и пингвины; далёкие дворы не рисуем, чтобы телефон не тормозил */
 let afLast=0;

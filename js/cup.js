@@ -69,9 +69,12 @@ async function cupSend(){
   await cupCall(`${FS}${FDOC}:commit`,{writes:[{update:{name:path,fields:{name:{stringValue:nick},h:{stringValue:S.hero},m:i(m),c:i(c),s:i(m+c),n:i(n)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]});
   q.base={m,c,n};cut(q.pend,p);q.sent=null;if(q.nick===nick)q.dirty=false;save();cupList=null;
 }
+/* монеты для турнира: свои цены, они не меняются, когда меняется баланс игры, иначе недели нельзя сравнить */
+const cupCoins=(u,m,top)=>[m*.15,u.picked*4,u.jumps*12,u.flips*30,u.airSum*10,Math.max(0,top-50)*.6,u.nearCoins,u.flocks*25,u.saved*20].reduce((a,v)=>a+(v>=1?Math.round(v):0),0);
 /* после заезда: m — метры, c — монеты без бонусов */
 function cupRun(m,c){
   const q=S.cup;if(!cupLive||!q.nick||q.ban||m<1)return'';
+  m=Math.min(m,930);c=Math.min(c,1900,m*3); /* после финиша санки ещё катятся, а база больше 950 м за заезд не примет */
   cupRoll();q.pend.m+=m;q.pend.c+=c;q.pend.n++;save();
   cupSync();return `🏆 +${m+c} ${L('очков в турнир','tournament points')}`;
 }
