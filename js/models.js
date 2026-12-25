@@ -122,6 +122,7 @@ function model(type,t,v){
   case 'tuft':P('ico',SN,0,.12,0,1.2,.45,1);P('ico',SN,.55,.08,.2,.7,.3,.6);break;
   case 'rock':P('rock',v%2?0x7d86a0:t.rock,0,.55,0,2.1,1.5,1.8,.3,v*1.1);P('rock',SN,0,1.12,0,1.5,.5,1.3);P('rock',t.rock2,.9,.25,.4,.9,.7,.9);break;
   /* катящийся ком: центр модели в середине, чтобы крутиться на месте */
+  case 'sball':P('hball',0xf2f7ff,0,0,0,1.9);P('hball',0xd7e4f5,.35,.3,.2,1.65);break;
   case 'boulder':P('hball',SN,0,0,0,2.2);for(let i=0;i<7;i++){const a=i*2.4;P('rock',t.groove,Math.cos(a)*.95,Math.sin(a)*.95,(i%3-1)*.35,.34)}break;
   case 'hole':P('cyl',0xf4fbff,0,.02,0,3.3,.05,3.1);P('cyl',0x2f7fb0,0,.06,0,2.8,.05,2.6);P('cyl',0x12395c,0,.09,0,2.1,.05,1.9);
     for(let i=0;i<5;i++){const a=i*1.26+.3;P('box',0x3b7fae,Math.cos(a)*2,.05,Math.sin(a)*2,1.1,.04,.09,0,-a)}P('box',0xdff4ff,.45,.14,.3,.7,.1,.5,0,.7);break;

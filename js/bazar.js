@@ -78,19 +78,21 @@ function avRumble(dt,vol){if((AV.rum-=dt)<0){AV.rum=.32;shh('lowpass',260,70,.55
 /* каждый кадр заезда; вернёт, во сколько раз замедлить время */
 function avTick(dt){
   const u=run,sl=TR.slide;if(!sl||!u)return 1;AV.t+=dt;
-  if(!AV.st&&!AV.done&&u.s>sl.s0+4&&u.s<sl.s1-120&&!u.won&&u.lives>0&&!u.air&&u.v>17){
-    Object.assign(AV,{st:'look',t:0,s:u.s-96,done:true,ref:Math.max(30,u.v)});u.charges++;turboUI();$('rocket').classList.add('nudge');
+  if(!AV.st&&!AV.done&&u.s>sl.s0+4&&u.s<sl.s1-120&&!u.won&&u.lives>0&&!u.air&&u.v>13){
+    Object.assign(AV,{st:'look',t:0,s:u.s-96,done:true,ref:Math.max(26,u.v),ran:false});u.charges++;turboUI();$('rocket').classList.add('nudge');
     $('hint').textContent=L('🚨 ЛАВИНА! Жми 🚀 и уезжай!','🚨 AVALANCHE! Hit 🚀!');sfx.alarm();if(navigator.vibrate)navigator.vibrate([90,60,90])}
   if(AV.st==='look'){AV.s+=(u.s-48-AV.s)*damp(3.2,dt);avDraw(AV.s,1);avPuff(AV.s,20,dt,150);avRumble(dt,1);shakeT=Math.max(shakeT,.3);
     if(AV.t>1.35){AV.st='chase';AV.t=0;AV.s=u.s-46;lavUI.classList.remove('hide')}return .16}
   if(AV.st==='chase'){
     /* едет чуть быстрее чистого заезда без турбо: ошибся или пожалел турбо — догонит */
-    AV.ref=Math.min(56,AV.ref+1.9*dt);AV.v=AV.ref+9.5;AV.s+=AV.v*dt;const gap=u.s-AV.s-3,near=clamp(1-gap/42,0,1);
+    if(u.turbo>0)AV.ran=true;const g0=u.s-AV.s-3;AV.ref=Math.min(56,AV.ref+1.9*dt);
+    /* нажал турбо: лавина всё равно догоняет почти вплотную, остаётся пара метров. Не нажал — накроет */
+    AV.v=AV.ran?Math.max(22,u.v+(g0>4.6?(g0-4.6)*1.1:u.turbo>0?0:.35)):AV.ref+11;AV.s+=AV.v*dt;const gap=u.s-AV.s-3,near=clamp(1-gap/42,0,1);
     avDraw(AV.s,1,true);avPuff(AV.s,AV.v,dt,190,true);avRumble(dt,.55+near*.5);shakeT=Math.max(shakeT,near*.35);avScreen(near*.8,0);
     lavUI.querySelector('b').textContent=Math.max(0,Math.round(gap/M))+L(' м',' m');lavUI.querySelector('i').style.width=clamp(gap/46,0,1)*100+'%';lavUI.classList.toggle('hot',gap<18);
     if(u.dead>0||u.lives<=0){AV.st='';lavUI.classList.add('hide');return 1}
     if(gap<1&&!u.won){AV.st='hit';AV.t=0;lavUI.classList.add('hide');sfx.smash();sfx.fall();if(navigator.vibrate)navigator.vibrate(260);powder(TR.C(u.s)+u.u,u.y,-u.s,40,9,9,u.v*.6,1.8);
-      if(u.shield>0){u.shield=0;u.safe=shieldTime();livesUI();sfx.shield();say(L('🛡️ Щит спас от лавины!','🛡️ The shield saved you!'))}else{u.v*=.6;u.crash=1;u.tumble=1;loseLife(u);if(u.lives>1)say(L('Лавина догнала! ❄️','The avalanche got you! ❄️'))}}
+      if(u.shield>0){u.shield=0;u.safe=SHIELD_TIME;u.v*=.7;livesUI();sfx.shield();say(L('🛡️ Щит спас от лавины!','🛡️ The shield saved you!'))}else{u.v*=.6;u.crash=1;u.tumble=1;loseLife(u);if(u.lives>1)say(L('Лавина догнала! ❄️','The avalanche got you! ❄️'))}}
     else if(u.s>sl.s1+26||u.won||AV.t>9){AV.st='gone';AV.t=0;u.avOk=true;lavUI.classList.add('hide');$('hint').textContent='';fanfare();say(L('Ушёл от лавины! 🎉','You outran the avalanche! 🎉'))}
     return 1}
   if(AV.st==='hit'){AV.s+=(u.v+16)*dt;avDraw(AV.s,clamp(1.1-AV.t,0,1),true);avPuff(AV.s,30,dt,170*clamp(1.2-AV.t,0,1),true);avScreen(0,clamp(1-AV.t*1.3,0,.94));if(AV.t>1.3){AV.st='';avDraw(0,0);avScreen(0,0)}return 1}
@@ -129,4 +131,4 @@ function avFinish(dt){
   for(const{g,s}of legs){g.rotation.x=Math.sin(clock*9+s)*.5;g.rotation.z=s*.12+Math.sin(clock*7+s*2)*.16}
 }
 /* проиграл под лавиной — ждём, пока осядет снег */
-const avWait=()=>AV.fin==='bury'?3.5:AV.fin==='void'?1.8:AV.fin==='sink'?2.7:2.4;
+const avWait=()=>AV.fin==='bury'?2.4:AV.fin==='void'?1.5:AV.fin==='sink'?2.2:run&&run.lives<=0?.9:1.8;

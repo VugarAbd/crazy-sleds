@@ -95,7 +95,7 @@ function spawnFan(s,u){const f=fans[fanI++%fans.length];f.base=TR.H(s)+TR.wall(s
 
 /* игровые объекты */
 const iceMat=new THREE.MeshLambertMaterial({color:0x8fdcff,transparent:true,opacity:.5,depthWrite:false});
-const RADIUS={stone:1.3,chimney:1.15,wash:5.7,gate:6.4,icicle:1.3,fall:1.4,rock:1.4,snowman:1.3,pine:1.2,sheep:1.55,log:2.6,boulder:1.3,hole:1.35};
+const RADIUS={sball:1.2,stone:1.3,chimney:1.15,wash:5.7,gate:6.4,icicle:1.3,fall:1.4,rock:1.4,snowman:1.3,pine:1.2,sheep:1.55,log:2.6,boulder:1.3,hole:1.35};
 function add(type,s,u,h=0,extra){
   const g=new THREE.Group(),t=theme(),kind=type==='ice'?'chick':type;
   const m=solid(kind+(['pine','rock','mound','boulder','gate'].includes(kind)?t.name:''),()=>model(kind,t,0),type!=='coin'&&type!=='gem'&&type!=='mound'&&type!=='hole');g.add(m);
@@ -136,7 +136,7 @@ function rampAt(s,u){if(!rampOk(s)){coinLine(s,u);return}putRamp(s,u);if(!isRepl
 /* два алмаза на трассу: на 450 м в узком проходе и перед финишем в воздухе над трамплином. Взятый на этом уровне больше не появляется */
 let gemSpots=[];
 function findGemSpots(){
-  const goal=goalDist()*M,bad=['bridge','kick','cliff','road','lake','tunnel','slide','roofs','gorge','fork','dive','bend','cave','ledge','out'],fits=(s,ahead)=>{for(let q=s-20;q<=s+ahead;q+=4){const g=TR.segAt(q);if(bad.includes(g.type)||(g.type==='land'&&q-g.s0<34))return false}return ahead<30||[s-10,s-4,s+2].every(q=>['slope','village','forest'].includes(TR.segAt(q).type))};
+  const goal=goalDist()*M,bad=['bridge','kick','cliff','road','lake','tunnel','slide','roofs','gorge','fork','dive','bend','cave','ledge','out','hill','dip'],fits=(s,ahead)=>{for(let q=s-20;q<=s+ahead;q+=4){const g=TR.segAt(q);if(bad.includes(g.type)||(g.type==='land'&&q-g.s0<34))return false}return ahead<30||[s-10,s-4,s+2].every(q=>['slope','village','forest'].includes(TR.segAt(q).type))};
   gemSpots=[[450*M,14],[goal-90,36]].map(([s0,ahead],i)=>{let s=s0;for(let o=0;o<300;o+=4){if(!i&&fits(s0+o,ahead)){s=s0+o;break}if(fits(s0-o,ahead)){s=s0-o;break}}
     return{s,i,u:(mulberry(TR.seed+i*77)()-.5)*8,off:gemTaken(i)}});
 }
@@ -162,6 +162,7 @@ function popRun(upTo){
     if(s<50||k==='cliff'||k==='kick'||k==='road'||(k==='land'&&s-seg.s0<34)||TR.segAt(s+9).type==='road'||TR.segAt(s+9).type==='kick')continue;
     if(gemSpots.some(g=>!gemTaken(g.i)&&s>g.s-(k==='bumps'?50:22)&&s<g.s+16))continue; /* у алмаза чисто: только его препятствие */
     if(ramps.some(r=>s-r<16&&s-r>-9))continue; /* после трамплина есть место приземлиться */
+    if((k==='hill'||k==='dip'&&s>seg.s0+20)&&theme().mt)continue; /* подъём сам по себе препятствие */
     const rnd=mulberry(TR.seed+Math.round(s)*31),r=rnd(),u=(rnd()-.5)*14;
     const D=hardness(),hard=Math.min(1,.55+s/1800)*D,post=n=>add((altAt(s)<3000?OBST:OBST_TOP)[n*3|0],s,u);
     if(chickN<KIDS&&k!=='bridge'&&s>=goalDist()*M*KID_AT[chickN]){const i=chickN++;if(!kidTaken(i)){add('ice',s+5.5,(rnd()-.5)*10,0,{ki:i});continue}}
@@ -169,7 +170,7 @@ function popRun(upTo){
     else if(TR.segAt(s+12).type==='bridge'){coinLine(s,0,3,2.6,.4)} /* перед мостом без препятствий */
     else if(k==='lake'){ /* озеро: проруби, объехать или перепрыгнуть */
       if(r<Math.min(.6,.34*D)){add('hole',s,u*.7);if(S.level>3&&rnd()<.4)add('hole',s+4,-u*.7)}else coinLine(s,Math.sin(s*.08)*5,4,2.4,.4)}
-    else if(S.level>1&&(k==='slope'||k==='village'||k==='field'||k==='climb')&&rnd()<.08+.03*Math.min(3,S.level-2))add('boulder',s,0,{base:rnd()*6.28});
+    else if(S.level>1&&(k==='slope'||k==='village'||k==='field'||k==='climb')&&rnd()<.08+.03*Math.min(3,S.level-2)){if(theme().mt)add('boulder',s,0,0,{base:rnd()*6.28})} /* на Шахдаге комья из-за старой опечатки никогда не появлялись, там дорогу не меняем */
     else if(k==='bumps'){ /* кочки: санки подпрыгивают */
       const q=(rnd()-.5)*11;add('mound',s,q);if(rnd()<.55)add('mound',s+5,q>0?q-R(5,7):q+R(5,7));
       if(r<.12){addCoin(s+5,q,2)}else if(r>1-.16*D&&s>90)add('rock',s+8,(rnd()-.5)*12)}
@@ -190,6 +191,7 @@ function popRun(upTo){
     else if(r<.3*hard&&k!=='climb')add('log',s,(rnd()-.5)*9);
     else if(r<.44&&(k==='slope'||k==='rollers'))rampAt(s,u*.7);
     else if(r<.68)coinLine(s,u*.8);
+    else if(theme().mt&&r>.8&&k!=='climb'&&k!=='hill'&&k!=='dip'&&s>120)add('sball',s,0,0,{side:rnd()<.5?-1:1}); /* снеговик у дороги кидается снежком */
   }
 }
 function removeItem(i){scene.remove(items[i].g);items.splice(i,1)}

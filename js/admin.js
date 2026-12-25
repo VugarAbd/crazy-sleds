@@ -13,11 +13,13 @@ function admCode(){
 /* перед каждым крупным изменением запоминаем, как было */
 function admKeep(){try{localStorage.setItem(UNDO,JSON.stringify(S))}catch(e){}}
 function admLoad(o){for(const k in S)delete S[k];Object.assign(S,fresh(),o);save()}
+/* навыки, с какими обычно приходят в эту главу */
+const admKit=n=>{const q=chapOf(n).no-1;return{sled:Math.min(4,q),sling:Math.min(4,q),income:Math.min(4,q),rocket:Math.min(7,q)}};
 /* сделать главу n текущей: все до неё пройдены, все после неё закрыты */
 function admChapter(n){
-  S.ch[S.level]={up:S.up,part:S.part,best:S.best,got:S.got,took:S.took,ghost:S.ghost};
+  S.ch[S.level]={best:S.best,got:S.got,took:S.took,ghost:S.ghost};S.kit=null;
   for(const k in S.ch)if(+k>n)delete S.ch[k];
-  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),mine||{});
+  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),{up:admKit(n)},mine||{});
   S.tales=S.tales.filter(id=>MOUNTS.some(m=>m.id===id&&m.from<n)); /* книгу этой горы покажем снова */
 }
 function admin(){
@@ -43,7 +45,7 @@ function admin(){
   const shift=(id,d)=>{const h=heroX();
     if(id==='pts')h.pts=Math.max(0,h.pts+d);
     else if(id==='lv'){const n=Math.max(1,h.lv+d);if(n>h.lv)h.pts++;else if(n<h.lv)h.pts=Math.max(0,h.pts-1);h.lv=n;h.xp=0}
-    else{const k=id.slice(3);S.up[k]=clamp(S.up[k]+d,0,MAX_UP);S.part[k]=0}
+    else{const k=id.slice(3);S.up[k]=clamp(S.up[k]+d,0,maxUp(k));S.part[k]=0}
     admAsk='';done()};
   all('[data-g]',b=>{admKeep();admAsk='';admChapter(+b.dataset.g);done()});
   all('[data-a]',b=>shift(b.dataset.a,1));all('[data-m]',b=>shift(b.dataset.m,-1));
@@ -52,7 +54,7 @@ function admin(){
   all('[data-w]',b=>{const w=b.dataset.w;
     if(w==='chap')sure(w,()=>Object.assign(S,blank()));
     else if(w==='hero')sure(w,()=>{delete S.hx[S.hero]});
-    else if(w==='all')sure(w,()=>admLoad({rules:4,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,boss:true,story:S.story,cup:S.cup,me:S.me,nick:S.nick}));
+    else if(w==='all')sure(w,()=>admLoad({rules:6,lang:S.lang,mute:S.mute,music:S.music,quality:S.quality,fps:S.fps,boss:true,story:S.story,cup:S.cup,me:S.me,nick:S.nick}));
     else if(w==='undo'){const now=JSON.stringify(S);const cp=S.cup,me=S.me,nk=S.nick;admLoad(JSON.parse(undo));S.cup=cp;S.me=me;S.nick=nk;try{localStorage.setItem(UNDO,now)}catch(e){}S.boss=true;admAsk='';done()}
     else if(w==='chest'){S.chest=0;admAsk='';done()}
     else if(w==='quest'){S.day='';S.week=-1;admAsk='';done()}

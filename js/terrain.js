@@ -72,8 +72,11 @@ function trackOf(level,way){
   if(n0)for(let i=deck.length-1;i>0;i--){const j=rnd()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
   /* лавина: один длинный ровный спуск посередине главы, от неё надо уехать */
   const lavAt=chap.lav?chap.lav*chap.len*M:0;let slide=null;
+  /* резкие подъёмы (hills в главе — доли пути): разгон под горку, потом крутая стенка */
+  const hillAt=(chap.hills||[]).map(q=>q*chap.len*M),hills=[];
+  const hill=()=>{const h=12.5;slope(58,-.35,'dip');const o=seg('hill',50,(i,n)=>h*smooth(i/n));hills.push(o);slope(14,-.1);slope(34,-.3)};
   let pi=0;
-  const need=s=>{while(raw.length<s+90){if(lavAt&&!slide&&raw.length>=lavAt){slide=slope(236,-.3,'slide');slope(24,-.2);continue}let z=deck[pi++%deck.length];if((z==='village'||z==='road')&&altAt(raw.length,level)>2000)z='forest';ZONES[z]()}};
+  const need=s=>{while(raw.length<s+90){if(hillAt.length>hills.length&&raw.length>=hillAt[hills.length]&&!(lavAt&&!slide&&raw.length+150>lavAt)){hill();continue}if(lavAt&&!slide&&raw.length>=lavAt){slide=slope(236,-.3,'slide');slope(24,-.2);continue}let z=deck[pi++%deck.length];if((z==='village'||z==='road')&&altAt(raw.length,level)>2000)z='forest';ZONES[z]()}};
 
   const sm=i=>{let a=0;for(let j=i-2;j<=i+2;j++)a+=raw[j<0?0:j];return a/5};
   const H=s=>{if(s<=0)return 0;need(s);const i=Math.floor(s),f=s-i;return lerp(sm(i),sm(i+1),f)};
@@ -86,14 +89,14 @@ function trackOf(level,way){
   const offL=t=>{if(t<=0)return 0;const i=Math.min(698,Math.floor(t));return lerp(FK_L[i],FK_L[i+1],Math.min(1,t-i))};
   const C=fork?s=>C0(s)+(way==='L'?offL:offR)(s-fork.d):C0;
   /* насколько круто стоят стены каньона на каждом участке */
-  const WIDE={slide:.5,roofs:.05,scree:.9,forest:.3,field:.07,village:.09,road:.1,bridge:.45,tunnel:.45,bumps:.6,climb:.8,ice:.6,lake:.07,dive:.6,bend:.6,ledge:.6,out:.6};
+  const WIDE={slide:.5,roofs:.05,scree:.9,forest:.3,field:.07,village:.09,road:.1,bridge:.45,tunnel:.45,bumps:.6,climb:.8,hill:.8,dip:.8,ice:.6,lake:.07,dive:.6,bend:.6,ledge:.6,out:.6};
   const zoneK=s=>{let a=0;for(const o of[-14,-5,5,14])a+=WIDE[segAt(Math.max(0,s+o)).type]??1;return a/4};
   /* ущелье: отвесные скалы у самой трассы */
   const hasG=deck.includes('gorge'),inG=s=>{let a=0;for(const o of[-12,-4,4,12])if(segAt(Math.max(0,s+o)).type==='gorge')a+=.25;return a};
   const wall=(s,d)=>{const h=wall0(s,d),a=Math.abs(d);if(!hasG||a<=7.3)return h;const k=inG(s);if(!k)return h;const side=d<0?0:1;
     return lerp(h,Math.min(19,(a-7.3)*(2.1+1.7*vnoise(s/15,side*5.1,seed+11)))+(a>11?vnoise(s/8,a/6+side*17,seed+12)*6:0),k)};
   /* развилка: сначала между дорогами вырастает скала, дальше она обрывается в пропасть */
-  const gap=t=>(offR(t)-offL(t))/2, narrow=t=>way==='R'?smooth((t-140)/20)*(1-smooth((t-245)/20)):0, lip=t=>10-3*narrow(t);
+  const gap=t=>(offR(t)-offL(t))/2, narrow=t=>way==='R'?smooth((t-110)/24)*(1-smooth((t-330)/30)):0, lip=t=>10-3.8*narrow(t);
   const bank=t=>way==='L'?.24*smooth((t-FK.turn)/60)*(1-smooth((t-FK.back)/60)):0;
   const wallF=(s,d)=>{
     const t=s-fork.d;if(t<-70||t>FK.all+30)return wall(s,d);
@@ -123,7 +126,7 @@ function trackOf(level,way){
   const half=s=>{let h=BAL.half;for(const g of segs)if(g.type==='bridge')h=Math.min(h,4.6+Math.max(g.s0-4-s,s-g.s1-2,0)*.3);else if(g.type==='gorge')h=Math.min(h,6.5+Math.max(g.s0+6-s,s-g.s1+6,0)*.25);return h};
   /* во сколько раз дорога длиннее, когда идёт наискосок: чтобы в повороте сани не ускорялись сами */
   const stretch=s=>{if(!fork)return 1;const t=s-fork.d;if(t<=0||t>FK.hide+10)return 1;const o=way==='L'?offL:offR;return Math.hypot(1,o(t+1)-o(t))};
-  const T={level,stretch,H,slope:slopeAt,segAt,kind:s=>segAt(s).type,C,dC:s=>(C(s+1)-C(s-1))/2,wall:fork?wallF:wall,half,lim,segs,need,seed,way,fork,gap:s=>fork?gap(s-fork.d):99,bank:s=>fork?bank(s-fork.d):0,get slide(){return slide}};
+  const T={level,stretch,hills,H,slope:slopeAt,segAt,kind:s=>segAt(s).type,C,dC:s=>(C(s+1)-C(s-1))/2,wall:fork?wallF:wall,half,lim,segs,need,seed,way,fork,gap:s=>fork?gap(s-fork.d):99,bank:s=>fork?bank(s-fork.d):0,get slide(){return slide}};
   return T;
 }
 

@@ -35,7 +35,7 @@ function forkStep(u){
 }
 /* в повороте тянет наружу: чем быстрее едешь, тем сильнее надо рулить влево. Тянет плавно, без рывка */
 function bendPush(u){if(u.way!=='L')return 0;const t=forkT(u.s);if(t<FK.turn||t>FK.back+40)return 0;
-  return clamp(u.v*.28,0,16)*smooth((t-FK.turn-4)/66)*(1-smooth((t-FK.back+30)/70))/(.8+.2*grip())}
+  return clamp(u.v*.32,0,16)*smooth((t-FK.turn-4)/66)*(1-smooth((t-FK.back+30)/70))/(.8+.2*grip())}
 /* камера на развилке плавно переходит на выбранную дорогу */
 let camWay=.5;
 function camForkStep(u,dt){if(!TR.fork)return;const t=forkT(u.s);camWay=t<-60?.5:lerp(camWay,u.way?(u.way==='L'?0:1):.5+clamp(u.u/9,-1,1)*.5,damp(4.5,dt))}
@@ -95,13 +95,15 @@ function forkItem(k,s,r,u,D,rnd,seg){
   if(k==='cave'){if(s>seg.s1-8)return true;
     if(r<.52*D){add('icicle',s,(rnd()-.5)*11,0,{aim:rnd()<.5,q:rnd()});if(rnd()<.42)add('icicle',s+5,(rnd()-.5)*12,0,{q:rnd()*.6})}else if(r<.57*D)add('rock',s,(rnd()-.5)*11);else coinLine(s,Math.sin(s*.08)*4,4,2.3,.4);return true}
   if(k==='ledge'){const[lo,hi]=TR.lim(s),at=()=>lerp(lo+.8,hi-1,rnd());
-    if(r<.2*D)add('stone',s,0,0,{ledge:true,base:rnd()*34,spd:-(5+rnd()*3.5)});else if(r<.46*D){add('fall',s,at(),0,{aim:rnd()<.5});if(rnd()<.35)add('fall',s+5,at())}else if(r<.53*D)add('log',s,at()*.6+1);else coinLine(s,(lo+hi)/2+Math.sin(s*.09)*2.5,4,2.3,.4);return true}
+    if(r<.24*D)add('stone',s,0,0,{ledge:true,base:rnd()*34,spd:-(5+rnd()*3.5)});else if(r<.56*D){const o=rnd()<.5?-3.6:3.6;add('fall',s,at(),0,{aim:rnd()<.8});if(rnd()<.6)add('fall',s+4,at(),0,{aim:rnd()<.7,off:o})}else if(r<.6*D)add('log',s,at()*.6+1);else coinLine(s,(lo+hi)/2+Math.sin(s*.09)*2.5,4,2.3,.4);return true}
   return false;
 }
 const shadeGeo=new THREE.CircleGeometry(1.7,20),shadeMat=new THREE.MeshBasicMaterial({color:0x14284a,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});shadeGeo.rotateX(-Math.PI/2);
 const ICE=[[0,.6,1.4,2],[0,1,1.5,3],[1,.9,1.75,3],[2,.8,2,1.6],[0,1.55,1.95,5],[2,1.3,2.8,2.6]]; /* модель, размер, задел по ширине, высота */
 const DROP=.95; /* сколько секунд летит */
 const forkAdd={
+  /* снеговик стоит сбоку, снежок у него в руках. Кидает так, чтобы попасть туда, где ты едешь сейчас */
+  sball(o,g){const m=solid('snowman',()=>model('snowman',theme(),0),true);m.scale.setScalar(1.15);g.add(m);o.man=m;g.children[0].scale.setScalar(.8);o.u=o.side*11},
   gate(o,g){g.children[0].scale.x=o.side;g.rotation.y=-Math.atan(TR.dC(o.s))},
   /* льдины разные: тонкая, средняя и толстая сосульки, гроздь, глыба. r — задел, tall — выше не перепрыгнуть */
   icicle(o,g){const[v,k,r,tall]=ICE[Math.min(ICE.length-1,(o.q??.5)*ICE.length|0)];g.clear();const m=solid('icicle'+v,()=>model('icicle',theme(),v),true);m.scale.setScalar(k);g.add(m);
@@ -112,6 +114,11 @@ const forkAdd={
 function forkLife(dt,rs){
   if(run&&st==='run'&&zigs.length&&!run.zigHint&&!run.won&&rs>zigs[0].s-75&&rs<zigs[0].s){run.zigHint=true;const h=$('hint');h.textContent=L('◀ Змейка: влево, потом вправо ▶','◀ Zigzag: left, then right ▶');setTimeout(()=>{if(h.textContent.startsWith('◀ '+L('Зм','Zi')))h.textContent=''},3500)}
   for(const it of items){const T=it.way&&TR.both?TR.both[it.way]:TR;
+    if(it.type==='sball'){const d=it.s-rs,hs=T.H(it.s),c=T.C(it.s),at=it.side*11.8,wy=Math.max(0,T.wall(it.s,at));
+      if(it.go===undefined&&run&&st==='run'&&d>0&&d<run.v*1.7+4){it.go=0;it.vu=(run.u-it.u)/(d/Math.max(8,run.v));sfx.jump()}
+      if(it.go!==undefined&&!it.hit){it.go+=dt;it.u+=it.vu*dt;if(it.u*it.side<-12){it.hit=true;it.g.children[0].visible=false}}
+      const q=clamp((Math.abs(it.u)-7)/4,0,1);it.y=hs+(it.u*it.side>0?q*(wy+1.4):0);it.g.position.set(c+it.u,it.y,-it.s);it.g.children[0].rotation.z-=(it.vu||0)*dt*1.1;
+      it.man.position.set(at-it.u,wy+hs-it.y,-.6);it.man.rotation.y=-it.side*.9;it.man.rotation.z=it.go!==undefined&&it.go<.4?it.side*Math.sin(it.go*8)*.3:0;continue}
     if(it.type==='wash'){it.cloth.rotation.x=Math.sin(clock*2.3+it.s)*.22+WX.gust*.3;continue}
     if(it.type==='stone'&&it.ledge&&!it.hit){ /* скатился с горы, пересёк дорогу и улетел в пропасть */
       it.u=((it.base+clock*it.spd)%36+36)%36-13;const over=Math.max(0,-it.u+T.lim(it.s)[0]-1),j=Math.abs(Math.sin(clock*3.1+it.base));
@@ -119,7 +126,7 @@ function forkLife(dt,rs){
       it.g.position.set(T.C(it.s)+it.u,it.y+.9,-it.s);it.g.children[0].rotation.z-=dt*it.spd*.8;continue}
     if((it.type!=='icicle'&&it.type!=='fall')||it.down)continue;
     const v=run?run.v:0,d=it.s-rs;
-    if(it.go===undefined){if(st!=='run'||!run||d>v*(DROP+.55)+3||d<0)continue;it.go=0;if(it.aim){const[a,b]=T.lim(it.s);it.u=clamp(run.u,a+1,b-1)}it.shade.visible=it.g.children[0].visible=true;if(it.type==='icicle')tone(1900,.12,'sine',.05,2500)}
+    if(it.go===undefined){if(st!=='run'||!run||d>v*(DROP+.55)+3||d<0)continue;it.go=0;if(it.aim){const[a,b]=T.lim(it.s);it.u=clamp(run.u+(it.off||0),a+1,b-1)}it.shade.visible=it.g.children[0].visible=true;if(it.type==='icicle')tone(1900,.12,'sine',.05,2500)}
     it.go+=dt/DROP;const q=Math.min(1,it.go),h=it.top*(1-q*q);it.y=T.H(it.s)+h;
     const side=it.type==='fall'?h*.42:0;it.g.position.set(T.C(it.s)+it.u+side,it.y-(it.sink||.2),-it.s);
     it.shade.position.set(-side,.12+(it.sink||.2)-h,0);it.shade.scale.setScalar((it.shade.userData.k||1)*(.45+.55*q));if(it.type==='fall')it.g.children[0].rotation.set(it.go*3,0,it.go*4);

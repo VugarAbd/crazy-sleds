@@ -59,14 +59,22 @@ const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=32;con
 
 /* ---------- линии скорости поверх картинки ---------- */
 const fxc=$('fx').getContext('2d'),gusts=Array.from({length:11},()=>({x:R(-.5,1.3),y:R(.24,.8),v:R(.9,1.7),l:R(.16,.42)})),streaks=Array.from({length:30},()=>({a:R(0,6.283),r:R(.3,1),w:R(.6,2.2)}));
+const faces=Array.from({length:46},()=>({a:R(0,6.283),r:R(.1,1),v:R(.9,1.8)})),splats=Array.from({length:7},()=>({t:R(0,1),m:1,x:-99,y:0,r:1}));
 let speedK=0,drawn=false;
 function drawSpeed(dt){
   const c=fxc.canvas,w=c.width,h=c.height;
-  if(speedK<.03&&WX.gust<.08){if(drawn){fxc.clearRect(0,0,w,h);drawn=false}return}
+  if(speedK<.03&&WX.gust<.08&&!WX.face){if(drawn){fxc.clearRect(0,0,w,h);drawn=false}return}
   drawn=true;fxc.clearRect(0,0,w,h);const cx=w/2,cy=h*.4,M2=Math.hypot(w,h)*.62;fxc.strokeStyle='#fff';fxc.lineCap='round';
   if(speedK>=.03)for(const l of streaks){l.r+=dt*(.9+speedK*1.4);if(l.r>1){l.r=R(.34,.55);l.a=R(0,6.283)}
     const r0=l.r*M2,r1=r0+M2*.17*speedK,co=Math.cos(l.a),si=Math.sin(l.a);fxc.globalAlpha=Math.min(.75,speedK*(l.r-.3)*1.6);fxc.lineWidth=l.w;
     fxc.beginPath();fxc.moveTo(cx+co*r0,cy+si*r0);fxc.lineTo(cx+co*r1,cy+si*r1);fxc.stroke()}
+  /* ветер в лицо: полосы летят из середины экрана, хлопья на миг прилипают к глазам. Середина остаётся чистой */
+  if(WX.face&&st==='run'){const f=WX.face;for(const l of faces){l.r+=dt*l.v*(.5+l.r*1.6);if(l.r>1.1){l.r=R(.1,.3);l.a=R(0,6.283)}
+      const r0=l.r*M2,r1=r0*(1.14+f*.2),b=Math.sin(l.r*6+l.a)*.05,x0=cx+Math.cos(l.a)*r0,y0=cy+Math.sin(l.a)*r0,x1=cx+Math.cos(l.a+b)*r1,y1=cy+Math.sin(l.a+b)*r1;
+      const al=f*clamp((l.r-.14)*1.9,0,.85);fxc.beginPath();fxc.moveTo(x0,y0);fxc.quadraticCurveTo((x0+x1)/2+b*60,(y0+y1)/2,x1,y1);
+      fxc.strokeStyle='#7f9bd6';fxc.globalAlpha=al*.55;fxc.lineWidth=3+l.r*6;fxc.stroke();fxc.strokeStyle='#fff';fxc.globalAlpha=al;fxc.lineWidth=1.5+l.r*4;fxc.stroke()} /* голубой край, чтобы было видно и на снегу */
+    fxc.fillStyle='#fff';for(const p of splats){p.t-=dt;if(p.t<=0){p.t=p.m=R(.5,1.1);const a=R(0,6.283),q=R(.55,.95);p.x=cx+Math.cos(a)*q*w*.55;p.y=cy+Math.sin(a)*q*h*.5;p.r=R(.018,.04)*h}
+      const k=p.t/p.m;fxc.globalAlpha=f*k*.75;fxc.beginPath();for(let i=0;i<7;i++){const a=i*.9+p.m*9,d=p.r*(.35+(i%3)*.22);fxc.moveTo(p.x+Math.cos(a)*d+p.r*.55,p.y+Math.sin(a)*d+(1-k)*p.r);fxc.arc(p.x+Math.cos(a)*d,p.y+Math.sin(a)*d+(1-k)*p.r,p.r*.55,0,6.283)}fxc.fill()}}
   /* полосы ветра поперёк экрана */
   if(WX.gust>=.08&&st==='run'){fxc.lineWidth=2;for(const g of gusts){g.x+=dt*g.v*(.6+WX.gust);if(g.x>1.5){g.x=R(-.7,-.3);g.y=R(.24,.8)}
     const len=w*g.l,x0=(WX.dir>0?g.x:1-g.x)*w,y=g.y*h,e=WX.dir*len;fxc.globalAlpha=WX.gust*.5;fxc.beginPath();fxc.moveTo(x0,y);fxc.bezierCurveTo(x0+e*.35,y-9,x0+e*.65,y+11,x0+e,y);fxc.stroke()}}

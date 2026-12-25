@@ -56,7 +56,7 @@ function ambience(running,v,air,carve=0,kind=''){
   /* скрип снега под санками: громкость всё время дрожит, поэтому слышно хруст, а не ровное шипение */
   hiss.g.gain.setTargetAtTime(S.mute||!running||air||v<4?0:(Math.min(.085,.012+v*.0019)+cut*.07)*(ice?.6:1)*(.45+Math.random()*1.1),n,.018);
   hiss.f.frequency.setTargetAtTime((ice?3600:wood?420:1150)+v*14+cut*900,n,.06);
-  howl.g.gain.setTargetAtTime(S.mute||!running?0:WX.gust*.55,n,.25);howl.f.frequency.setTargetAtTime(380+WX.gust*420,n,.3);
+  howl.g.gain.setTargetAtTime(S.mute||!running?0:Math.max(WX.gust,WX.face)*.55,n,.25);howl.f.frequency.setTargetAtTime(380+Math.max(WX.gust,WX.face*1.3)*420,n,.3);
   if(!S.music||S.mute){nextNote=0;return}
   if(nextNote<n)nextNote=n+.05;
   while(nextNote<n+.25){const f=TUNE[beat%32],bass=[131,175,147,196][(beat>>3)%4];
