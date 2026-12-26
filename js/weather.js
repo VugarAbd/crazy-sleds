@@ -7,6 +7,7 @@ function weatherPlan(){
   let snow=(S.runs||0)%2===0,s=200+rnd()*120; /* ниже 3000 м погода приходит полосами: снегопад, ветер, а между ними ясно */
   while(s<end-120){if(altAt(s)>3000){s+=20;continue}if(altAt(s)<1000&&!snow)snow=true;const len=270+rnd()*130;WX.plan.push({kind:snow?'snow':'wind',s0:s,s1:s+len,dir:rnd()<.5?-1:1});snow=!snow;s+=len+260+rnd()*180}
   /* вершина Базардюзю: иногда ветер бьёт прямо в лицо и тормозит. Места между подъёмами и лавиной, один или два раза за заезд */
+  elbWeather(rnd,end);
   if(theme().face){const at=[170,680,1230].map(q=>q+rnd()*70),a=Math.floor(rnd()*3),two=rnd()<.6;
     at.forEach((q,i)=>{if(i===a||two&&i===(a+1)%3)WX.plan.push({kind:'face',s0:q,s1:q+125,dir:1})})}
 }
@@ -19,15 +20,16 @@ const wrap=(v,n)=>((v%n)+n)%n;
 function weatherStep(dt,s){
   const on=st==='run'&&run?!['tunnel','cave'].includes(TR.kind(Math.max(0,s)))&&WX.plan.find(p=>s>=p.s0&&s<p.s1)||null:null,kind=on?on.kind:'';
   if(kind!==WX.now){WX.now=kind;
-    if(on){WX.dir=on.dir;const t=kind==='face'?L('🌬️ Ветер в лицо! Скорость падает','🌬️ Headwind! You are slowing down'):kind==='snow'?L('❄️ Снегопад!','❄️ Snowfall!'):L('💨 Ветер! Держи санки','💨 Wind! Hold the sled'),h=$('hint');h.textContent=t;setTimeout(()=>{if(h.textContent===t)h.textContent=''},2200)}}
+    if(on){WX.dir=on.dir;const t=kind==='fog'?L('🌫️ Туман! Смотри в оба','🌫️ Fog! Keep your eyes open'):kind==='storm'?L('🌨️ МЕТЕЛЬ! Держись!','🌨️ BLIZZARD! Hold on!'):kind==='face'?L('🌬️ Ветер в лицо! Скорость падает','🌬️ Headwind! You are slowing down'):kind==='snow'?L('❄️ Снегопад!','❄️ Snowfall!'):L('💨 Ветер! Держи санки','💨 Wind! Hold the sled'),h=$('hint');h.textContent=t;setTimeout(()=>{if(h.textContent===t)h.textContent=''},2200)}}
   /* чем выше, тем сильнее: на 4000 м метель и шквал, к 2000 м почти стихает, у аула снежинки редкие */
   const alt=altAt(s),hi=clamp((alt-2000)/2000,0,1),base=.04+hi*.96,blow=clamp((alt-3000)/1000,0,1.15),soft=clamp(alt/2000,.35,1);
-  WX.snow=lerp(WX.snow,Math.max(base,kind==='snow'?.9*soft:kind==='wind'?.5*soft:0),damp(1.1,dt));
-  WX.wind=lerp(WX.wind,st==='chest'?0:Math.max(blow*(st==='run'?1:.5),kind==='wind'?.9*soft:0),damp(1.4,dt));if(!kind&&blow>0)WX.dir=Math.sin(s/260+TR.seed)>0?1:-1;
+  WX.snow=lerp(WX.snow,Math.max(base,kind==='storm'?1:kind==='snow'?.9*soft:kind==='wind'?.5*soft:0),damp(1.1,dt));
+  WX.wind=lerp(WX.wind,st==='chest'?0:Math.max(blow*(st==='run'?1:.5)*(theme().mt===2?.55:1),kind==='storm'?1.35:kind==='wind'?.9*soft:0),damp(1.4,dt));if(!kind&&blow>0)WX.dir=Math.sin(s/260+TR.seed)>0?1:-1;
   WX.face=lerp(WX.face,kind==='face'?1:0,damp(kind==='face'?2.6:3.5,dt));if(WX.face<.01)WX.face=0;if(!AV.st&&(WX.face||WX.haze)){WX.haze=WX.face;avScreen(WX.face*.42,0)}
   WX.gust=(1-WX.face*.85)*WX.wind*clamp(.62+.3*Math.sin(clock*1.3)+.22*Math.sin(clock*3.1+1),0,1.1);
   /* в снегопад дымка ближе, но препятствия видно заранее */
   if(scene.fog){scene.fog.near=lerp(95,42,WX.snow);scene.fog.far=lerp(265,185,WX.snow)}
+  elbFog(dt,kind,s);
   const jump=fCam.distanceToSquared(camPos)>900;
   if(!jump){fOff[0]-=camPos.x-fCam.x;fOff[1]-=(camPos.y-fCam.y)*.35;fOff[2]-=(camPos.z-fCam.z)*.5}fCam.copy(camPos);
   fOff[0]+=(WX.gust*WX.dir*24+Math.sin(clock*.8)*.6)*dt;fOff[1]-=(2.6+WX.snow*3.4)*dt;fOff[2]+=WX.face*34*dt;

@@ -1,13 +1,13 @@
 'use strict';
 /* Всё, что расширяется без переписывания игры: миры, прокачка, деревня, задания, магазин и баланс. */
-const VER='27'; /* номер выпуска для автообновления: только целое и каждый раз больше */
-const VNAME='24.1.2'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
+const VER='28'; /* номер выпуска для автообновления: только целое и каждый раз больше */
+const VNAME='24.1.3'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
 const KEY='penguin-fly-v1', CHEST_MS=60*60*1000, TEA_MS=5*60*1000;
 const M=2; // мировых единиц в одном метре
 
 /* язык: L(рус, англ) для надписей в коде, tr(рус) для списков ниже. Новый язык = ещё один словарь */
 const L=(ru,en)=>S.lang==='en'?en:ru;
-const EN={"Сильнее толчок на старте":"A stronger push at the start","Легче заезжаешь на подъёмы":"Climbs come easier","Крыша гор":"Roof of the Mountains","Ледяное ущелье":"Ice Gorge","Камнепад":"Rockfall","Альпийские луга":"Alpine Meadows","Дома-ступеньки":"Stairway Houses","Монет за задания больше на 20%": "Quests pay 20% more coins", "Проскочи впритирку {n} раз": "Pass {n} obstacles up close", "Проедь {n} км": "Travel {n} km", "Собери {n} монет": "Collect {n} coins","Вершина":"The Summit","Закатное ущелье":"Sunset Gorge","Ночной перевал":"Night Pass","Лес и канатка":"Forest & Ski Lift","Аул и A-frame":"Village & A-frame","Сила":"Strength","Ловкость":"Agility","Выносливость":"Stamina","Удача":"Luck","Лучше рулишь на льду, в прыжке и при ветре":"Better steering on ice, in the air and in wind","Больше монет за заезд":"More coins per run","Дойди до финиша {n} раза":"Reach the finish {n} times","Иглу": "Igloo","Чайхана": "Tea House","Мастерская": "Workshop","Каток": "Ice Rink","Маяк": "Lighthouse","+10% монет за уровень": "+10% coins per building level","Ящик открывается на 5 минут раньше": "Chest opens 5 minutes sooner","Турбо дольше на 0,2 с": "Turbo lasts 0.2 s longer","Скольжение легче на 3%": "Glide is 3% easier","Алмазов на трассе больше на 30%": "30% more gems on the track","Рогатка": "Slingshot","Скольжение": "Glide","Доход": "Income","Турбо": "Turbo","Пролети всего {n} м": "Travel {n} m in total","Собери {n} монет на трассе": "Collect {n} coins on the track","Сделай {n} сальто": "Do {n} flips","Сделай {n} прыжков": "Do {n} jumps","Сделай {n} запусков": "Launch {n} times","Улети за один раз на {n} м": "Go {n} m in one run","Разгонись до {n} км/ч": "Reach {n} km/h","Найди {n} алмаза на трассе": "Find {n} gems on the track","Спаси {n} птенцов": "Rescue {n} chicks","Перепрыгни или объедь {n} отары": "Jump or dodge {n} flocks","Пингвин": "Penguin","Летать не умеет, но очень старается": "Can't fly, but tries very hard","Секретный пассажир": "Secret passenger","Тюбинг": "Snow Tube","Классика": "A classic","Доска": "Board","Для пафоса": "For style","Ванна": "Bathtub","С уточкой": "Duck included","Бип": "Beep","Квадратный робот с экраном вместо лица": "A square robot with a screen for a face","Поднос": "Tray","Из чайханы, со стаканом чая": "From the tea house, with a glass of tea","Ой!": "Ouch!","Мой клюв!": "My beak!","Я нелетающая птица!": "I'm a flightless bird!","Кто тут это поставил?!": "Who put that here?!","МЕ-Е-Е-Е!": "BAA-A-A-A!","Я на это не подписывался!": "I didn't sign up for this!","Где тут тормоз?!": "Where are the brakes?!","Шапку держи!": "Hold my hat!","Я просто вышел за капустой…": "I only went out for cabbage…","Бип! Этого не было в плане!": "Beep! That wasn't in the plan!","Ошибка: слишком быстро!": "Error: too fast!","Перезагружаюсь…": "Rebooting…","Мой экран!": "My screen!","Где обновление тормозов?": "Where's the brake update?"};
+const EN={"Две вершины":"Two Summits","Ледник с трещинами":"Crevasse Glacier","Туман и ратраки":"Fog & Snowcats","Вулкан просыпается":"The Volcano Wakes","Аул и Метель":"Village & Blizzard","Заберись на {n} крутых подъёма":"Get up {n} steep climbs","Заберись на {n} крутых подъёмов":"Get up {n} steep climbs","Перебрось санки через {n} трещины":"Get across {n} crevasses","Дойди до финиша без тормоза":"Reach the finish without braking","Притормози {n} раз":"Brake {n} times","Барс Эльбрусик":"Elbrusik the Leopard","Живёт на Эльбрусе и прыгает дальше всех":"Lives on Elbrus and jumps the farthest","Медведь Миша":"Misha the Bear","Спал в «Бочке», пока его не разбудил Аркадий":"Slept in a barrel hut until Arkady woke him up","Мяу… то есть Р-Р-Р!":"Meow… I mean ROAR!","Мой хвост!":"My tail!","Кошки падают на лапы! Обычно…":"Cats land on their feet! Usually…","Это не я, это камень!":"It was the rock, not me!","Ой, мёд пролил!":"Oops, spilled my honey!","Я ещё не проснулся!":"I am not awake yet!","Кто поставил сюда камень?!":"Who put a rock here?!","Всё, обратно в спячку!":"That is it, back to sleep!","Сильнее толчок на старте":"A stronger push at the start","Легче заезжаешь на подъёмы":"Climbs come easier","Крыша гор":"Roof of the Mountains","Ледяное ущелье":"Ice Gorge","Камнепад":"Rockfall","Альпийские луга":"Alpine Meadows","Дома-ступеньки":"Stairway Houses","Монет за задания больше на 20%": "Quests pay 20% more coins", "Проскочи впритирку {n} раз": "Pass {n} obstacles up close", "Проедь {n} км": "Travel {n} km", "Собери {n} монет": "Collect {n} coins","Вершина":"The Summit","Закатное ущелье":"Sunset Gorge","Ночной перевал":"Night Pass","Лес и канатка":"Forest & Ski Lift","Аул и A-frame":"Village & A-frame","Сила":"Strength","Ловкость":"Agility","Выносливость":"Stamina","Удача":"Luck","Лучше рулишь на льду, в прыжке и при ветре":"Better steering on ice, in the air and in wind","Больше монет за заезд":"More coins per run","Дойди до финиша {n} раза":"Reach the finish {n} times","Иглу": "Igloo","Чайхана": "Tea House","Мастерская": "Workshop","Каток": "Ice Rink","Маяк": "Lighthouse","+10% монет за уровень": "+10% coins per building level","Ящик открывается на 5 минут раньше": "Chest opens 5 minutes sooner","Турбо дольше на 0,2 с": "Turbo lasts 0.2 s longer","Скольжение легче на 3%": "Glide is 3% easier","Алмазов на трассе больше на 30%": "30% more gems on the track","Рогатка": "Slingshot","Скольжение": "Glide","Доход": "Income","Турбо": "Turbo","Пролети всего {n} м": "Travel {n} m in total","Собери {n} монет на трассе": "Collect {n} coins on the track","Сделай {n} сальто": "Do {n} flips","Сделай {n} прыжков": "Do {n} jumps","Сделай {n} запусков": "Launch {n} times","Улети за один раз на {n} м": "Go {n} m in one run","Разгонись до {n} км/ч": "Reach {n} km/h","Найди {n} алмаза на трассе": "Find {n} gems on the track","Спаси {n} птенцов": "Rescue {n} chicks","Перепрыгни или объедь {n} отары": "Jump or dodge {n} flocks","Пингвин": "Penguin","Летать не умеет, но очень старается": "Can't fly, but tries very hard","Секретный пассажир": "Secret passenger","Тюбинг": "Snow Tube","Классика": "A classic","Доска": "Board","Для пафоса": "For style","Ванна": "Bathtub","С уточкой": "Duck included","Бип": "Beep","Квадратный робот с экраном вместо лица": "A square robot with a screen for a face","Поднос": "Tray","Из чайханы, со стаканом чая": "From the tea house, with a glass of tea","Ой!": "Ouch!","Мой клюв!": "My beak!","Я нелетающая птица!": "I'm a flightless bird!","Кто тут это поставил?!": "Who put that here?!","МЕ-Е-Е-Е!": "BAA-A-A-A!","Я на это не подписывался!": "I didn't sign up for this!","Где тут тормоз?!": "Where are the brakes?!","Шапку держи!": "Hold my hat!","Я просто вышел за капустой…": "I only went out for cabbage…","Бип! Этого не было в плане!": "Beep! That wasn't in the plan!","Ошибка: слишком быстро!": "Error: too fast!","Перезагружаюсь…": "Rebooting…","Мой экран!": "My screen!","Где обновление тормозов?": "Where's the brake update?"};
 const tr=s=>S.lang==='en'&&EN[s]||s;
 
 /* МОНЕТЫ ЗА ЗАЕЗД. Собранное на трассе платим сполна (payC за монету). Приз за сам заезд небольшой:
@@ -29,14 +29,21 @@ const WORLDS=[
   {name:'Закатное ущелье',icon:'🌄',len:870,mult:.83,lit:true,top:'#6a58b4',sky:0xffcaa4,snow:0xfff1ea,rock:0xa5634f,rock2:0x854d46,pine:0x3f7d55,leaf:0xdca43f,groove:0xb09fd4,hemi:0xffe4d8,under:0x9a86bc,sun:0xffc890,peak:0xa9719b,cap:0xffe4d8,orb:0xffd36b,grass:0xb09a4c},
   {name:'Аул и A-frame',icon:'🏘️',len:893,mult:.98,lit:false,top:'#3f8fe0',sky:0xd6ecfb,snow:0xf8faff,rock:0xa88468,rock2:0x8b6b57,pine:0x2f9560,leaf:0xa6cf52,groove:0x86aee0,hemi:0xe6f0ff,under:0x8ea6cc,sun:0xfff0cf,peak:0x93b2d6,cap:0xf7fbff,orb:0xfff0a0,grass:0x7fb64c},
   /* Базардюзю. lav — на какой доле главы сходит лавина (только наверху), fork — развилка на две дороги, zig — змейка из двух заборов перед финишем, hard — сложность */
-  {name:'Крыша гор',icon:'🌨️',hills:[.26,.78],face:true,len:870,mult:1.47,hard:1.4,lav:.5,lit:false,top:'#45408f',sky:0xf0cfdc,snow:0xffffff,rock:0x6d5b78,rock2:0x544660,pine:0x3a7a86,leaf:0x9adf8a,groove:0x9aa0dc,hemi:0xe6e6fb,under:0x8288c0,sun:0xffeadc,peak:0x7a6aa6,cap:0xfff2f6,orb:0xffe9d0,grass:0x8fb58a},
-  {name:'Ледяное ущелье',icon:'🧊',hills:[.7,.84],len:930,mult:1.27,hard:1.45,lav:.52,fork:true,zig:true,lit:false,top:'#0f4f80',sky:0xbfe4f0,snow:0xeefaff,rock:0x4d6c84,rock2:0x3a566e,pine:0x25707a,leaf:0x8fdccb,groove:0x4fa6cf,hemi:0xd8f2ff,under:0x4f86a8,sun:0xf2fbff,peak:0x4f82a6,cap:0xeafaff,orb:0xf4ffff,grass:0x6fa58a},
-  {name:'Камнепад',icon:'🪨',hills:[.3,.7],len:880,mult:.97,hard:1.5,lit:false,top:'#6d86b6',sky:0xdfe4ec,snow:0xfffdfa,rock:0xa35a3c,rock2:0x823f2c,pine:0x3f7d50,leaf:0xc3b04a,groove:0xa3afc6,hemi:0xe9eef8,under:0x8d93a8,sun:0xfff0d8,peak:0xa58474,cap:0xfaf0e2,orb:0xfff1c4,grass:0xa3a35a},
-  {name:'Альпийские луга',icon:'🌼',hills:[.28,.68],len:890,mult:.99,hard:1.55,lit:false,top:'#2f8fe0',sky:0xcff0f8,snow:0xfafdff,rock:0x8f8a72,rock2:0x736f5a,pine:0x349a58,leaf:0xb4d84f,groove:0x8cc0dc,hemi:0xe4f1fd,under:0x86a8b4,sun:0xfff6d8,peak:0x86aebc,cap:0xf6fdf8,orb:0xfff3a8,grass:0x86c24f},
-  {name:'Дома-ступеньки',icon:'🏚️',hills:[.3,.7],len:896,mult:1.15,zig:true,hard:1.6,lit:true,top:'#3c3178',sky:0xf6ab80,snow:0xfff8f2,rock:0xa8754f,rock2:0x875a3c,pine:0x477f55,leaf:0xe0ab42,groove:0xada2d4,hemi:0xf3e0e8,under:0x8a7ca8,sun:0xffd0a0,peak:0x9a6a94,cap:0xffe6d6,orb:0xffcf6a,grass:0xb39a4c}];
+  {name:'Крыша гор',icon:'🌨️',hills:[.26,.78],face:true,len:870,mult:1.51,hard:1.4,lav:.5,lit:false,top:'#45408f',sky:0xf0cfdc,snow:0xffffff,rock:0x6d5b78,rock2:0x544660,pine:0x3a7a86,leaf:0x9adf8a,groove:0x9aa0dc,hemi:0xe6e6fb,under:0x8288c0,sun:0xffeadc,peak:0x7a6aa6,cap:0xfff2f6,orb:0xffe9d0,grass:0x8fb58a},
+  {name:'Ледяное ущелье',icon:'🧊',hills:[.7,.84],len:930,mult:1.35,hard:1.45,lav:.52,fork:true,zig:true,lit:false,top:'#0f4f80',sky:0xbfe4f0,snow:0xeefaff,rock:0x4d6c84,rock2:0x3a566e,pine:0x25707a,leaf:0x8fdccb,groove:0x4fa6cf,hemi:0xd8f2ff,under:0x4f86a8,sun:0xf2fbff,peak:0x4f82a6,cap:0xeafaff,orb:0xf4ffff,grass:0x6fa58a},
+  {name:'Камнепад',icon:'🪨',hills:[.3,.7],len:880,mult:1.05,hard:1.5,lit:false,top:'#6d86b6',sky:0xdfe4ec,snow:0xfffdfa,rock:0xa35a3c,rock2:0x823f2c,pine:0x3f7d50,leaf:0xc3b04a,groove:0xa3afc6,hemi:0xe9eef8,under:0x8d93a8,sun:0xfff0d8,peak:0xa58474,cap:0xfaf0e2,orb:0xfff1c4,grass:0xa3a35a},
+  {name:'Альпийские луга',icon:'🌼',hills:[.28,.68],len:890,mult:1.07,hard:1.55,lit:false,top:'#2f8fe0',sky:0xcff0f8,snow:0xfafdff,rock:0x8f8a72,rock2:0x736f5a,pine:0x349a58,leaf:0xb4d84f,groove:0x8cc0dc,hemi:0xe4f1fd,under:0x86a8b4,sun:0xfff6d8,peak:0x86aebc,cap:0xf6fdf8,orb:0xfff3a8,grass:0x86c24f},
+  {name:'Дома-ступеньки',icon:'🏚️',hills:[.3,.7],len:896,mult:1.4,zig:true,hard:1.6,lit:true,top:'#3c3178',sky:0xf6ab80,snow:0xfff8f2,rock:0xa8754f,rock2:0x875a3c,pine:0x477f55,leaf:0xe0ab42,groove:0xada2d4,hemi:0xf3e0e8,under:0x8a7ca8,sun:0xffd0a0,peak:0x9a6a94,cap:0xffe6d6,orb:0xffcf6a,grass:0xb39a4c},
+  /* Эльбрус. saddle — седловина между вершинами, rat — ратраки, fogs — туман, vents — пар, erupt — извержение перед финишем, gond — низкие кабинки, ski — лыжники на дороге,
+     metel — Метель летит впереди и роняет лёд, stove — печка с хычинами. hillsH и multH — для трудного режима */
+  {name:'Две вершины',icon:'🏔️',saddle:true,hills:[.42,.78],hillsH:[.36,.6,.82],len:880,mult:1.4,multH:1.66,hard:1.5,lit:false,top:'#1f4fae',sky:0xcfe3f7,snow:0xffffff,rock:0x5c6784,rock2:0x46506c,pine:0x2f8f86,leaf:0x9adf8a,groove:0x6fa3e0,hemi:0xe6f1ff,under:0x6f8fca,sun:0xfff6e0,peak:0x7f9fd0,cap:0xffffff,orb:0xfffbe0,grass:0x8fb58a},
+  {name:'Ледник с трещинами',icon:'🕳️',hills:[.34,.74],hillsH:[.28,.54,.8],len:900,mult:1.08,multH:1.18,hard:1.5,lit:false,top:'#1b6d92',sky:0xbfe9ee,snow:0xf2fcff,rock:0x4f7288,rock2:0x3b5a70,pine:0x25707a,leaf:0x8fdccb,groove:0x55b4d2,hemi:0xdaf5ff,under:0x4f8fa8,sun:0xf4fffb,peak:0x5b93b0,cap:0xf0fdff,orb:0xf4ffff,grass:0x6fa58a},
+  {name:'Туман и ратраки',icon:'🚜',rat:true,fogs:true,ski:true,hills:[.3,.7],hillsH:[.26,.5,.78],len:890,mult:0.98,multH:1.42,hard:1.5,lit:true,top:'#8494ae',sky:0xdde5ee,snow:0xf7faff,rock:0x757c8e,rock2:0x5c6375,pine:0x3d7a68,leaf:0xa9b87a,groove:0xa9b9d2,hemi:0xeaf0f8,under:0x8a98b0,sun:0xfff2dc,peak:0x9aa8c0,cap:0xf4f8fd,orb:0xfff6dc,grass:0x8fa57a},
+  {name:'Вулкан просыпается',icon:'🌋',vents:true,erupt:true,gond:true,hills:[.3,.68],hillsH:[.24,.46,.7],len:900,mult:0.88,multH:1.33,hard:1.55,lit:true,top:'#4a2f5e',sky:0xf2b394,snow:0xfff3ec,rock:0x5e4a52,rock2:0x473841,pine:0x4a7a58,leaf:0xd0a04a,groove:0xb99cc0,hemi:0xffe6da,under:0x8a6a90,sun:0xffc08a,peak:0x7d5a78,cap:0xffe4d6,orb:0xff9a5a,grass:0xa58a52},
+  {name:'Аул и Метель',icon:'🌪️',metel:true,stove:true,gond:true,ski:true,hills:[.32,.7],hillsH:[.24,.48,.72],len:910,mult:0.96,multH:1.66,hard:1.6,lit:true,top:'#2c3f86',sky:0xb9c8ec,snow:0xf6f9ff,rock:0x857f92,rock2:0x6a6478,pine:0x2f8060,leaf:0xb9c052,groove:0x8fa6dc,hemi:0xe2eaff,under:0x7888b8,sun:0xffeecb,peak:0x7f8cba,cap:0xf4f8ff,orb:0xfff3c4,grass:0x7fa552}];
 /* ГОРЫ по порядку. n — сколько глав, их длины в сумме дают высоту peak. Новая гора = запись здесь + её главы в WORLDS + участки в terrain.js */
-const MOUNTS=[{id:'shah',peak:4243,n:5,name:['Шахдаг','Shahdag']},{id:'bazar',peak:4466,n:5,name:['Базардюзю','Bazarduzu']}];
-const NEXT_MOUNT=['Эльбрус','Elbrus'];
+const MOUNTS=[{id:'shah',peak:4243,n:5,name:['Шахдаг','Shahdag']},{id:'bazar',peak:4466,n:5,name:['Базардюзю','Bazarduzu']},{id:'elbrus',peak:5642,n:5,name:['Эльбрус','Elbrus']}];
+const NEXT_MOUNT=['Монблан','Mont Blanc'];
 {let i=0;MOUNTS.forEach((m,mt)=>{m.from=i+1;let t=m.peak;for(let k=1;k<=m.n;k++){const w=WORLDS[i++];w.top0=t;t-=w.len;w.mt=mt;w.no=k}})}
 const CHAPTERS=WORLDS.length;
 const chapOf=l=>WORLDS[(l-1)%CHAPTERS];
@@ -46,10 +53,10 @@ const chapLabel=(l,from=0)=>(from&&chapOf(l).mt===chapOf(from).mt?'':mountName(l
 
 /* характеристики героя: остаются навсегда. У каждого героя свои врождённые, остальное добавляет игрок */
 const STATS=[['str','💪','Сила','Сильнее толчок на старте'],['agi','🎯','Ловкость','Лучше рулишь на льду, в прыжке и при ветре'],['end','❤️','Выносливость','Легче заезжаешь на подъёмы'],['luck','🍀','Удача','Больше монет за заезд']];
-const INBORN={penguin:{str:1,agi:3,end:1,luck:2},goat:{str:4,agi:1,end:2,luck:0},bip:{str:2,agi:2,end:3,luck:0}};
+const INBORN={penguin:{str:1,agi:3,end:1,luck:2},goat:{str:4,agi:1,end:2,luck:0},bip:{str:2,agi:2,end:3,luck:0},bars:{str:1,agi:4,end:1,luck:1},bear:{str:4,agi:0,end:3,luck:0}};
 const STAT_MAX=12;
 /* у каждого героя своя обычная скорость */
-const HERO_PACE={penguin:1,goat:.97,bip:.95};
+const HERO_PACE={penguin:1,goat:.97,bip:.95,bars:1,bear:.9};
 
 const VILLAGE=[
   {id:'igloo',icon:'🛖',name:'Иглу',bonus:'+10% монет за уровень',need:[1,3,8],cost:[60,300,1000],at:[-4.4,13]},
@@ -62,10 +69,13 @@ const UPS=[['sling','🏹','Рогатка'],['sled','🛷','Скольжени�
 
 /* монеты и птенцы на трассе берутся один раз, поэтому заданий на них нет */
 const QUESTS={dist:['Пролети всего {n} м',1500],flips:['Сделай {n} сальто',3],jumps:['Сделай {n} прыжков',5],
-  runs:['Сделай {n} запусков',5],far:['Улети за один раз на {n} м',450],speed:['Разгонись до {n} км/ч',70],near:['Проскочи впритирку {n} раз',5],sheep:['Перепрыгни или объедь {n} отары',2]};
+  runs:['Сделай {n} запусков',5],far:['Улети за один раз на {n} м',450],speed:['Разгонись до {n} км/ч',70],near:['Проскочи впритирку {n} раз',5],sheep:['Перепрыгни или объедь {n} отары',2],
+  climbs:['Заберись на {n} крутых подъёма',3],crev:['Перебрось санки через {n} трещины',3],smooth:['Дойди до финиша без тормоза',1],brake:['Притормози {n} раз',5]};
+/* задания, которые можно выполнить не везде: подъёмы есть с Базардюзю, трещины только на леднике Эльбруса */
+const QUEST_AT={climbs:()=>chapOf(S.max).mt>0,crev:()=>chapOf(S.max).name==='Ледник с трещинами'};
 
 /* задания на неделю: [текст, сколько нужно, во сколько раз делить для показа] */
-const WEEKLY={dist:['Проедь {n} км',15000,1000],flips:['Сделай {n} сальто',40],levels:['Дойди до финиша {n} раза',2],jumps:['Сделай {n} прыжков',40],near:['Проскочи впритирку {n} раз',50]};
+const WEEKLY={dist:['Проедь {n} км',15000,1000],flips:['Сделай {n} сальто',40],levels:['Дойди до финиша {n} раза',2],jumps:['Сделай {n} прыжков',40],near:['Проскочи впритирку {n} раз',50],climbs:['Заберись на {n} крутых подъёмов',20]};
 /* награды: алмазы только за все три задания, на трассе и за победу */
 const PAY={day:[1,20,60],week:[3,60,200],dayGems:2,weekGems:5,record:15,speed:25,flips:10,joke:40};
 /* подарки за 7 дней подряд, на седьмой день ещё и папаха */
@@ -73,9 +83,9 @@ const GIFTS=[15,20,25,30,40,50,75];
 
 const SHOP=[['heroes','penguin','Пингвин','Летать не умеет, но очень старается',0],['heroes','goat','???','Секретный пассажир',10],
   ['boards','tube','Тюбинг','Классика',0],['boards','board','Доска','Для пафоса',6],['boards','bath','Ванна','С уточкой',15],
-  ['heroes','bip','Бип','Квадратный робот с экраном вместо лица','chicks'],['boards','tray','Поднос','Из чайханы, со стаканом чая','chicks']];
+  ['heroes','bip','Бип','Квадратный робот с экраном вместо лица','chicks'],['heroes','bars','Барс Эльбрусик','Живёт на Эльбрусе и прыгает дальше всех','elb'],['heroes','bear','Медведь Миша','Спал в «Бочке», пока его не разбудил Аркадий','elb'],['boards','tray','Поднос','Из чайханы, со стаканом чая','chicks']];
 
-const LINES={penguin:['Ой!','Мой клюв!','Я нелетающая птица!','Кто тут это поставил?!'],goat:['МЕ-Е-Е-Е!','Я на это не подписывался!','Где тут тормоз?!','Шапку держи!','Я просто вышел за капустой…'],bip:['Бип! Этого не было в плане!','Ошибка: слишком быстро!','Перезагружаюсь…','Мой экран!','Где обновление тормозов?']};
+const LINES={penguin:['Ой!','Мой клюв!','Я нелетающая птица!','Кто тут это поставил?!'],goat:['МЕ-Е-Е-Е!','Я на это не подписывался!','Где тут тормоз?!','Шапку держи!','Я просто вышел за капустой…'],bip:['Бип! Этого не было в плане!','Ошибка: слишком быстро!','Перезагружаюсь…','Мой экран!','Где обновление тормозов?'],bars:['Мяу… то есть Р-Р-Р!','Мой хвост!','Кошки падают на лапы! Обычно…','Это не я, это камень!'],bear:['Ой, мёд пролил!','Я ещё не проснулся!','Кто поставил сюда камень?!','Всё, обратно в спячку!']};
 
 /* ---------- сохранение (старые сохранения подхватываются) ---------- */
 const clamp0=(v,a,b)=>Math.max(a,Math.min(b,v|0||a));
@@ -85,7 +95,7 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){re
 /* чистое сохранение: с него начинает новый игрок */
 const fresh=()=>({coins:0,gems:0,level:1,up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},lang:'ru',chest:0,day:'',quests:[],bonus:false,
   heroes:['penguin'],boards:['tube'],hero:'penguin',board:'tube',best:0,speed:0,mute:false,music:true,quality:'auto',fps:false,chicks:0,town:{},got:0,took:[],tales:[],week:-1,wq:[],wbonus:false,days:{n:0,last:0},hats:[],hat:'',hx:{},max:1,done:[],ch:{},
-  ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,kit:null,mts:MOUNTS.length,rules:0}); /* mts — о скольких горах игроку уже рассказали */
+  ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,kit:null,mode:'',hdone:[],token:[],devil:0,elb0:-1,qver:'',brk:0,mts:MOUNTS.length,rules:0}); /* mts — о скольких горах игроку уже рассказали */
 /* поле испорчено (не тот тип) — берём начальное, чтобы игра всегда открывалась */
 const S=(()=>{const f=fresh(),o=load(),kind=v=>Array.isArray(v)?'list':typeof v;if(!o||kind(o)!=='object')return f;for(const k in f)if(k in o&&f[k]!==null&&(o[k]===null||kind(o[k])!==kind(f[k])))delete o[k];const r=Object.assign(f,o);if(!('mts' in o)&&r.runs)r.mts=1;return r})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -145,10 +155,13 @@ const allDone=()=>S.done.length>=CHAPTERS;
 /* прошёл все прежние горы, а теперь появилась новая: открываем её первую главу. Монеты, как при любом переходе, уходят в копилку деревни */
 let newMount=0;
 if(S.max<CHAPTERS&&S.done.includes(S.max)){newMount=S.coins;S.bank+=S.coins;S.coins=0;S.max++;S.kit=null;goChapter(S.max);newMount=newMount||-1}
+if(chapOf(S.max).mt>=2&&S.elb0<0){S.elb0=S.chicks;save()}
+/* вышла новая версия: невыполненные задания раздаём заново, взятые остаются */
+if(S.qver!==VER){if(S.quests.every(q=>!q.got&&q.p<q.n))S.day='';if(S.wq.every(q=>!q.got&&q.p<q.n))S.week=-1;S.qver=VER;save()}
 /* свободный заезд в пройденной главе: свои старые навыки, но на трассе ни монет, ни алмазов, ни птенцов, не идут опыт и задания. Платит только самая дальняя открытая глава, а когда пройдены все, свободные заезды везде */
 const isReplay=()=>S.level<S.max||allDone();
 /* взятый алмаз больше не появляется; в пройденной главе считается, что собрано всё */
-const gemTaken=i=>isReplay()||!!(S.got>>i&1);
+const gemTaken=i=>isReplay()||i===0&&hardOn()||!!(S.got>>i&1);
 /* птенцы: биты S.got после двух алмазов. Монеты: место на трассе в S.took. Собрал один раз — в этой главе больше нет */
 const kidTaken=i=>isReplay()||!!(S.got>>(2+i)&1), kidsLeft=()=>[...Array(KIDS).keys()].filter(i=>!kidTaken(i)).length;
 const coinTaken=s=>isReplay()||S.took.includes(Math.round(s));
@@ -157,10 +170,13 @@ const chestMs=()=>CHEST_MS-bl('tea')*TEA_MS;
 /* сколько ждать ящика; часы телефона перевели назад — отсчёт начинается заново, а не застревает на сутки */
 const chestLeft=()=>{const n=Date.now();if(S.chest>n)S.chest=n;return S.chest+chestMs()-n};
 const theme=()=>chapOf(S.level);
+/* трудный режим есть только на Эльбрусе */
+const hardOn=()=>theme().mt===2&&S.mode==='hard';
+const rangeK=()=>hardOn()?theme().multH:theme().mult;
 /* высота над морем в точке трассы s. Берём главу самой трассы: после финиша S.level уже следующая, а мы ещё стоим на этой */
 const altAt=(s,l=TR.level)=>chapOf(l).top0-Math.max(0,s)/M;
 const goalDist=()=>theme().len+(BAL.goalAdd||0);
-const hardness=()=>theme().hard||Math.min(1.65,.75+(S.level-1)*.18);
+const hardness=()=>(theme().hard||Math.min(1.65,.75+(S.level-1)*.18))*(hardOn()?1.42:1);
 const tierOf=k=>Math.min(MAX_UP,k==='rocket'?Math.ceil(S.up[k]*4/7):S.up[k]);
 const maxUp=k=>k==='rocket'?MAX_NITRO:MAX_UP; /* каждая ступень меняет вид */
 /* прокачка как батарейка: 5 делений, и только с последним навык переходит на новый уровень */
@@ -197,11 +213,17 @@ function heroUp(k){const h=heroX();if(h.pts>0)h.pts--;else{S.gems-=heroCost();h.
 const push=()=>1+stat('str')*.006, uphill=()=>1/(1+stat('end')*.025);
 const grip=()=>(1+stat('agi')*.03)*(S.hero==='goat'?1.12:1), windHold=()=>1-Math.min(.7,stat('agi')*.05), maxLives=()=>LIVES;
 /* у каждого героя свой маленький плюс. Щит Бипа спасает жизнь, но скорость падает втрое */
+const hopK=()=>S.hero==='bars'?1.2:1, carveK=()=>S.hero==='goat'||S.hero==='bars'?.5:1;
 const glide=()=>S.hero==='penguin'?.94:1, SHIELD_KEEP=.33, SHIELD_TIME=1.6;
 const SKILL={
   penguin:()=>L('Скользит чуть дальше других','Glides a little farther than the others'),
   goat:()=>L('Лучше рулит и держится в поворотах','Steers better and holds the turns'),
-  bip:()=>L('Щит: один раз за заезд спасает от удара, но скорость резко падает','Shield: saves you from one hit per run, but you lose most of your speed')};
+  bip:()=>L('Щит: один раз за заезд спасает от удара, но скорость резко падает','Shield: saves you from one hit per run, but you lose most of your speed'),
+  bars:()=>L('Прыгает дальше и после прыжка едет быстрее. На поворотах теряет мало скорости','Jumps farther and lands faster. Loses little speed in turns'),
+  bear:()=>L('Пробивает пузом снеговиков, комья и лёд, но теряет скорость. Едет медленнее. Камни и трещины опасны и для него','Smashes snowmen, snowballs and ice with his belly but loses speed. Slower than others. Rocks and crevasses still get him')};
 const bipChicks=()=>S.chicks;
+/* барс и медведь живут на Эльбрусе: открываются за птенцов, спасённых именно там */
+const ELB_NEED={bars:4,bear:10}, elbChicks=()=>S.elb0<0?0:Math.max(0,S.chicks-S.elb0);
+function unlockElb(){if(S.elb0<0&&chapOf(S.max).mt>=2){S.elb0=S.chicks;save()}return Object.keys(ELB_NEED).filter(id=>!S.heroes.includes(id)&&S.elb0>=0&&elbChicks()>=ELB_NEED[id]&&S.heroes.push(id))}
 function unlockBip(){if(S.heroes.includes('bip')||bipChicks()<BIP_NEED)return false;S.heroes.push('bip');S.boards.push('tray');return true}
 const kmh=v=>Math.round(v*1.8);

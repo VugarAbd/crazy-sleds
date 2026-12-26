@@ -18,7 +18,8 @@ function makeHero(id){
     hp(head,'ball',0xffa51f,0,.3,-.55,.34,.17,.32);
     const hat=a.hat=grp(head,0,.86,0);hp(hat,'cone',0xe23b3b,0,.27,0,.64,.6,.64,0,0,-.2);hp(hat,'torus',0xffffff,0,0,0,.34,.34,.34,Math.PI/2);hp(hat,'ball',0xffffff,.07,.6,0,.24);
     scarf(1.1,.53,0x21b573,0xffffff);
-  }else if(id==='bip'){ /* Бип: квадратный робот с экраном вместо лица */
+  }else if(ELB_HERO[id])ELB_HERO[id](g,head,a,{eye,arm,scarf});
+  else if(id==='bip'){ /* Бип: квадратный робот с экраном вместо лица */
     const body=0x1fb5ad,shell=0xeef2f7,dark=0x17203a,glow=0x6ff5ff,gold=0xffc21a,metal=0x8d93a3;
     hp(g,'box',body,0,.66,0,1.05,1,.85);hp(g,'box',shell,0,.7,-.45,.62,.5,.06);
     hp(g,'ball',gold,-.14,.74,-.5,.13);hp(g,'ball',0xe23b3b,.14,.74,-.5,.13);hp(g,'box',metal,0,1.17,0,.42,.14,.42);
@@ -56,8 +57,8 @@ function papaha(head,top){
 }
 /* на каждом уровне герой одет по-новому: шлем с рюкзаком, плащ с очками, корона */
 function outfit(g,head,a,id){
-  const v=(S.level-1)%4,top=id==='bip'?.98:id==='goat'?.82:.76,own=id==='penguin'&&S.hat==='papaha';
-  if(own){a.hat.visible=false;papaha(head,top)}
+  const v=(S.level-1)%4,top=id==='bip'?.98:id==='bear'?.94:id==='bars'?.86:id==='goat'?.82:.76,own=id==='penguin'&&S.hat==='papaha';
+  if(own){a.hat.visible=false;papaha(head,top)}if(id==='bear'&&(v===1||v===3))a.hat.visible=false;
   if(!v)return;
   const lens=id==='bip'?top+.02:top-.12;const cape=c=>{a.cape=[];let prev=grp(g,0,1.12,.56);for(let i=0;i<4;i++){hp(prev,'box',c,0,-.13,0,.82+i*.14,.28,.07);a.cape.push(prev);prev=grp(prev,0,-.26,0)}};
   if(v===1){if(id==='penguin')a.hat.visible=false;
@@ -112,6 +113,7 @@ function prop(type,t,v){
   return g;
 }
 function model(type,t,v){
+  if(ELB_MODELS[type]){const g=new THREE.Group();ELB_MODELS[type]((...a)=>part(g,...a),t,v);return g}
   if(type==='post'||type==='fence'||type==='arch'||type==='garland'||type==='mound')return prop(type,t,v);
   const g=new THREE.Group(),P=(...a)=>part(g,...a),SN=0xffffff,WOOD=0x8a5a33,DARK=0x2b3654;
   switch(type){

@@ -28,7 +28,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5), weekNo=()=>Math.floor((dayNo()+3)/7);
 const pick3=o=>Object.keys(o).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
 /* задание, которое уже не выполнить: такого больше нет или не осталось столько глав */
-const questDead=(q,T)=>!T[q.id]||(q.id==='levels'&&!q.got&&q.p<q.n&&q.n-q.p>CHAPTERS-S.done.length);
+const questDead=(q,T)=>!T[q.id]||(!q.got&&q.p<q.n&&QUEST_AT[q.id]&&!QUEST_AT[q.id]())||(q.id==='levels'&&!q.got&&q.p<q.n&&q.n-q.p>CHAPTERS-S.done.length);
 const questNew=(id,T)=>({id,n:id==='far'?Math.max(300,Math.round(S.best*.9/10)*10):id==='speed'?Math.max(70,Math.min(90,70)):T[id][1],p:0,got:false});
 function daily(){
   let changed=false;const deal=T=>pick3(Object.fromEntries(Object.entries(T).filter(([id])=>!questDead(questNew(id,T),T)))).map(id=>questNew(id,T));
@@ -70,17 +70,17 @@ function dailyGift(){
 }
 /* новая гора: сначала книга с историей, потом коротко, что открылось. true — окно показано */
 function taleShow(){
-  const m=mountOf(S.max),mi=MOUNTS.indexOf(m);if(!mi||S.tales.includes(m.id)||S.done.includes(S.max)||S.max!==m.from||(window.__test&&!window.__tale))return false;
+  const m=mountOf(S.max),mi=MOUNTS.indexOf(m),elb=m.id==='elbrus';if(!mi||S.tales.includes(m.id)||S.done.includes(S.max)||S.max!==m.from||(window.__test&&!window.__tale))return false;
   const gift=!S.heroes.includes('goat'),coins=newMount>0?newMount:0;newMount=0;
   const after=()=>{if(gift){S.heroes.push('goat')}S.tales.push(m.id);S.mts=MOUNTS.length;save();if(S.level!==S.max){goChapter(S.max);toMenu()}
-    modal('🏔️ '+L(...m.name),`<p>${L(`Новая гора: <b>${m.peak} м</b>, ${m.n} глав. Навыки и турбо снова с нуля, герой остаётся сильным.`,`A new mountain: <b>${m.peak} m</b>, ${m.n} chapters. Skills start from zero, your hero stays strong.`)}</p><p>${L('Наверху <b>лавины</b>: увидел, жми 🚀','<b>Avalanches</b> come down near the top. When you see one, hit 🚀!')}</p>${gift?`<p>🐐 ${L('Козёл Аркадий теперь с тобой! Выбрать его можно в 🎭','Arkady the Goat is with you now! Pick him in 🎭')}</p>`:''}${coins?`<p>🏦 ${coins} ${L('🪙 ушли в копилку деревни','🪙 went to the village bank')}</p>`:''}`,()=>menuPopups());fanfare();renderUI()};
+    modal('🏔️ '+L(...m.name),`<p>${L(`Новая гора: <b>${m.peak} м</b>, ${m.n} глав. Навыки и турбо снова с нуля, герой остаётся сильным.`,`A new mountain: <b>${m.peak} m</b>, ${m.n} chapters. Skills start from zero, your hero stays strong.`)}</p><p>${elb?L('🕳️ Трещины, 🌫️ туман, 🌋 вулкан. Слишком быстро? <b>Потяни палец вниз</b>, это тормоз','🕳️ Crevasses, 🌫️ fog, a 🌋 volcano. Too fast? <b>Pull your finger down</b> to brake')+`</p><p>🐆 ${L('Барс','The leopard')}: 🐣 ${ELB_NEED.bars} &nbsp; 🐻 ${L('Миша','Misha')}: 🐣 ${ELB_NEED.bear}<br><small>${L('Спаси столько птенцов на Эльбрусе, и герой твой','Rescue that many chicks on Elbrus to unlock them')}</small>`:L('Наверху <b>лавины</b>: увидел, жми 🚀','<b>Avalanches</b> come down near the top. When you see one, hit 🚀!')}</p>${gift?`<p>🐐 ${L('Козёл Аркадий теперь с тобой! Выбрать его можно в 🎭','Arkady the Goat is with you now! Pick him in 🎭')}</p>`:''}${coins?`<p>🏦 ${coins} ${L('🪙 ушли в копилку деревни','🪙 went to the village bank')}</p>`:''}`,()=>menuPopups());fanfare();renderUI()};
   if(window.story)story(after,m.id);else after();return true;
 }
 /* вышло обновление с новой горой: один раз говорим всем, кто уже играл */
 function mountNews(){
   if(S.mts>=MOUNTS.length||!S.runs||(window.__test&&!window.__tale)||!$('modal').classList.contains('hide'))return false;
   const m=MOUNTS[MOUNTS.length-1],left=Array.from({length:m.from-1},(_,i)=>i+1).filter(n=>!S.done.includes(n)).length;S.mts=MOUNTS.length;save();
-  modal('🎉 '+L('Новая гора!','New mountain!'),`<p><b>${L(...m.name)}, ${m.peak} ${L('м','m')}</b><br>${L('5 новых глав и новая история','5 new chapters and a new story')}</p><p style="text-align:left">❄️ ${L('Лавина за спиной','An avalanche behind you')}<br>🧊 ${L('Развилка: ущелье или камни','A fork: gorge or rocks')}<br>🏚️ ${L('Спуск прямо по крышам','A ride over the rooftops')}<br>🐐 ${L('Помогает козёл Аркадий','Arkady the Goat helps')}</p>${left?`<p>🔒 ${L('Пройди гору до неё, и она откроется. Осталось глав: ','Finish the mountain before it to unlock. Chapters left: ')}<b>${left}</b></p>`:''}`,()=>menuPopups());fanfare();return true;
+  modal('🎉 '+L('Новая гора!','New mountain!'),`<p><b>${L(...m.name)}, ${m.peak} ${L('м','m')}</b><br>${L('5 новых глав и новая история','5 new chapters and a new story')}</p><p style="text-align:left">🕳️ ${L('Ледник с трещинами','A glacier full of crevasses')}<br>🚜 ${L('Туман и ратраки','Fog and snowcats')}<br>🌋 ${L('Вулкан просыпается','A volcano wakes up')}<br>🐆🐻 ${L('Два новых героя: барс и медведь','Two new heroes: a leopard and a bear')}<br>😈 ${L('Трудный режим с жетоном','A hard mode with a token')}<br>👇 ${L('Тормоз на всех горах: потяни палец вниз','Brakes on every mountain: pull your finger down')}</p>${left?`<p>🔒 ${L('Пройди гору до неё, и она откроется. Осталось глав: ','Finish the mountain before it to unlock. Chapters left: ')}<b>${left}</b></p>`:''}`,()=>menuPopups());fanfare();return true;
 }
 /* новые правила: один раз говорим тем, кто играл раньше */
 function rulesNews(){
@@ -89,7 +89,7 @@ function rulesNews(){
 }
 /* окна в меню по очереди: сначала вопрос-шутка, потом подарок дня */
 function menuPopups(){if(st!=='menu'||window.storyHold)return;if(nickNeed()){nickAsk(menuPopups);return}if(rulesNews()||taleShow()||mountNews())return;if(meAsk()||cupGift()||newsShow())return;if(!S.liked&&S.runs>=ASK_AFTER)askLike();else if(!window.__test||window.__gift)dailyGift()}
-const HERO_NAMES={penguin:['Пингвин','Penguin'],goat:['Козёл Аркадий','Arkady the Goat'],bip:['Бип','Beep']};
+const HERO_NAMES={bars:['Барс Эльбрусик','Elbrusik the Leopard'],bear:['Медведь Миша','Misha the Bear'],penguin:['Пингвин','Penguin'],goat:['Козёл Аркадий','Arkady the Goat'],bip:['Бип','Beep']};
 const heroName=(id=S.hero)=>L(...HERO_NAMES[id]);
 /* карточка героя: уровень, опыт и четыре характеристики. Светлая часть полоски врождённая, яркая — добавил игрок */
 function heroCard(){
@@ -99,21 +99,22 @@ function heroCard(){
     ${STATS.map(([k,i,n,d])=>`<div class="stat"><div><b>${i} ${tr(n)} ${stat(k)}</b><div class="pips">${Array.from({length:STAT_MAX},(_,j)=>`<i class="${j<INBORN[S.hero][k]?'in':j<stat(k)?'on':''}"></i>`).join('')}</div><small>${tr(d)}</small></div><button data-p="${k}" aria-label="+ ${tr(n)}" ${canHero(k)?'':'disabled'}>${h.pts||stat(k)>=STAT_MAX?'+':'💎'+c}</button></div>`).join('')}</div>`;
 }
 function shop(){
-  if(unlockBip())save();
+  const nw=unlockElb();if(unlockBip()||nw.length)save();
   const top=$('mB').scrollTop,again=!!$('mB').querySelector('.hero')&&!$('modal').classList.contains('hide');
-  modal(L('Герои и транспорт','Heroes and rides'),heroCard()+SHOP.map(([k,id,n,d,c],i)=>{const own=S[k].includes(id),cur=S[k==='heroes'?'hero':'board']===id;
+  modal(L('Герои и транспорт','Heroes and rides'),(S.token.length?`<p><span class="tok">🏅 ${L('Жетон Эльбруса','Elbrus token')}</span>${devilOn()?` <span class="tok">😈 ${L('ещё','for')} ${Math.ceil((S.devil-Date.now())/864e5)} ${L('дн.','days')}</span>`:''}</p>`:'')+heroCard()+SHOP.map(([k,id,n,d,c],i)=>{const own=S[k].includes(id),cur=S[k==='heroes'?'hero':'board']===id;
     if(id==='goat'&&own){n=L('Козёл Аркадий','Arkady the Goat');d=L('Вышел за капустой. Что-то пошло не так','Went out for cabbage. Something went wrong')}
-    const skill=k==='heroes'&&(id!=='goat'||own)?`<br><small><b>${SKILL[id]()}</b></small>`:'',locked=!own&&(c==='chicks'||S.gems<c);
-    return `<div class="row"><div><b>${tr(n)}</b><br>${tr(d)}${skill}</div><button data-s="${i}" ${cur||locked?'disabled':''}>${cur?'✓':own?L('Выбрать','Select'):c==='chicks'?'🐣 '+Math.min(bipChicks(),BIP_NEED)+'/'+BIP_NEED:'💎 '+c}</button></div>`}).join('')+(()=>{const own=S.hats.includes('papaha');return `<div class="row"><div><b>${L('Папаха','Papakha')}</b><br>${L('Редкая шапка пингвина. Подарок за 7 дней подряд','A rare penguin hat. A gift for 7 days in a row')}</div><button id="hatB" ${own?'':'disabled'}>${own?S.hat?L('Снять','Take off'):L('Надеть','Wear'):'📅 '+S.days.n+'/7'}</button></div>`})());
+    const skill=k==='heroes'&&(id!=='goat'||own)?`<br><small><b>${SKILL[id]()}</b></small>`:'',locked=!own&&(typeof c==='string'||S.gems<c);
+    return `<div class="row"><div><b>${tr(n)}</b><br>${tr(d)}${skill}</div><button data-s="${i}" ${cur||locked?'disabled':''}>${cur?'✓':own?L('Выбрать','Select'):c==='chicks'?'🐣 '+Math.min(bipChicks(),BIP_NEED)+'/'+BIP_NEED:c==='elb'?S.elb0<0?'🔒 '+L('Эльбрус','Elbrus'):'🐣 '+Math.min(elbChicks(),ELB_NEED[id])+'/'+ELB_NEED[id]:'💎 '+c}</button></div>`}).join('')+(()=>{const own=S.hats.includes('papaha');return `<div class="row"><div><b>${L('Папаха','Papakha')}</b><br>${L('Редкая шапка пингвина. Подарок за 7 дней подряд','A rare penguin hat. A gift for 7 days in a row')}</div><button id="hatB" ${own?'':'disabled'}>${own?S.hat?L('Снять','Take off'):L('Надеть','Wear'):'📅 '+S.days.n+'/7'}</button></div>`})());
   $('mB').scrollTop=again?top:0;
   $('mB').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p;if(!canHero(k))return;heroUp(k);sfx.gem();save();renderUI();shop()});
   $('hatB').onclick=()=>{if(!S.hats.includes('papaha'))return;S.hat=S.hat?'':'papaha';sfx.gem();save();dressUp();shop()};
   $('mB').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const[k,id,,,c]=SHOP[b.dataset.s];
-    if(!S[k].includes(id)){if(c==='chicks'||S.gems<c)return;S.gems-=c;S[k].push(id);if(id==='goat'){S.hero=id;sfx.voice();say(L('МЕ-Е-Е! Где моя капуста?',"BAA-A! Where's my cabbage?"))}else sfx.gem()}
+    if(!S[k].includes(id)){if(typeof c==='string'||S.gems<c)return;S.gems-=c;S[k].push(id);if(id==='goat'){S.hero=id;sfx.voice();say(L('МЕ-Е-Е! Где моя капуста?',"BAA-A! Where's my cabbage?"))}else sfx.gem()}
     S[k==='heroes'?'hero':'board']=id;if(id==='bip')S.board='tray';save();dressUp();renderUI();shop()});
 }
 /* карта глав: у каждой горы своя страница, стрелки листают. Открытую главу можно выбрать, пройденная остаётся навсегда */
 const MAP_ART={shah:['#bfe2fb','#7d93b8','M0 215L60 120l26 18 40-80 24-34 26 30 34 26 30 58 26-14 54 91z','M126 58l24-34 26 30 20 16-18 10-14-12-16 20-16-14-14 12z'],
+  elbrus:['#cfe3f7','#7f9fd0','M0 215L34 150l30-14 34-54 28-36 18-6 18 10 18 22 16-4 16-18 20-6 20 12 30 48 28 44 18 57z','M98 82l28-36 18-6 18 10 18 22 16-4 16-18 20-6 20 12 14 24-16 10-14-14-14 18-18-16-16 14-16-16-18 20-16-14-16 14z'],
   bazar:['#d8c8ee','#7a6aa6','M0 215L40 150l24 10 38-66 26-30 22-44 14-8 18 14 24 40 30 22 34 62 24-10 26 65z','M118 76l32-56 14-8 18 14 26 42-16 14-14-16-16 26-18-20-12 18z']};
 function chapters(mi){
   if(typeof mi!=='number')mi=chapOf(S.level).mt;const P=[[150,34],[196,78],[112,112],[206,150],[128,188]],mo=MOUNTS[mi],art=MAP_ART[mo.id]||MAP_ART.shah,list=WORLDS.map((w,i)=>[w,i+1]).filter(([w])=>w.mt===mi),shut=mo.from>S.max;
@@ -122,8 +123,10 @@ function chapters(mi){
   modal('🗺️ '+L('Карта','Map'),`<div class="mnav">${nav(-1,'‹')}<b>${shut?'🔒 ':''}${L(...mo.name)}<small>${mo.peak} ${L('м','m')} · ${L('гора','mountain')} ${mi+1}</small></b>${nav(1,'›')}</div><svg viewBox="0 0 320 215" class="map" aria-hidden="true"><rect width="320" height="215" fill="${art[0]}"/><path d="${art[2]}" fill="${art[1]}"/><path d="${art[3]}" fill="#fff"/><path d="M0 215Q70 168 150 172T320 176V215z" fill="#8fc26a"/><path d="M0 215Q90 190 180 192T320 196V215z" fill="#eef5ff"/>
     <path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#3f6090" stroke-width="2.5" stroke-dasharray="5 6" stroke-linejoin="round"/>${list.map(dot).join('')}</svg>`+
     list.map(([w,n])=>{const done=S.done.includes(n),open=n<=S.max,cur=n===S.level;
-      return `<div class="row ${open?'':'lock'}"><div><b>${w.icon} ${w.no}. ${tr(w.name)}</b> ${done?'✅':''}<br><small>${w.top0} → ${w.top0-w.len} ${L('м','m')}${w.lav?' · '+L('лавины','avalanches'):''}</small></div><button data-c="${n}" ${cur||!open?'disabled':''}>${!open?'🔒':cur?L('Здесь','Here'):done?L('Ещё раз','Replay'):L('Играть','Play')}</button></div>`}).join('')+
+      return `<div class="row ${open?'':'lock'}"><div><b>${w.icon} ${w.no}. ${tr(w.name)}</b> ${done?'✅':''}<br><small>${w.top0} → ${w.top0-w.len} ${L('м','m')}${w.lav?' · '+L('лавины','avalanches'):''}${w.mt===2&&S.hdone.includes(w.no)?' · 😈':''}</small></div><button data-c="${n}" ${cur||!open?'disabled':''}>${!open?'🔒':cur?L('Здесь','Here'):done?L('Ещё раз','Replay'):L('Играть','Play')}</button></div>`}).join('')+
     (MOUNTS[mi+1]?'':`<div class="row lock"><div><b>⛰️ ${L(...NEXT_MOUNT)}</b><br><small>${L('Следующая гора, скоро!','Next mountain, coming soon!')}</small></div><button disabled>${L('Скоро','Soon')}</button></div>`));
+  if(mo.id==='elbrus'&&!shut)$('mB').insertAdjacentHTML('beforeend',`<div class="row"><div><b>${S.mode==='hard'?'😈 '+L('Трудный режим','Hard mode'):'🙂 '+L('Обычный режим','Normal mode')}</b><br><small>${L('Пройдено в трудном: ','Finished on hard: ')}${S.token.length&&!S.hdone.length?'🏅':S.hdone.length+'/5'}</small></div><button id="mapMode">${L('Сменить','Change')}</button></div>`);
+  if($('mapMode'))$('mapMode').onclick=()=>modePick();
   $('mB').scrollTop=0;
   $('mB').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sfx.coin();chapters(+b.dataset.m)});
   $('mB').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(!goChapter(+b.dataset.c))return;sfx.gem();toMenu();$('modal').classList.add('hide')});
@@ -166,9 +169,9 @@ function renderUI(){
     return `<button class="card c-${k} ${free?'fix':max?'max':!canUp(k)?'no':gem?'gem':''}" data-u="${k}"><u>${n7?S.up[k]+'/'+MAX_NITRO:L('ур.','lv.')+' '+(S.up[k]+1)}</u><b>${i}</b>${tr(n)}<span class="bat">${Array.from({length:size},(_,j)=>`<i class="${j<cells?'on':''}"></i>`).join('')}</span><em>${free?'✓':max?L('МАКС','MAX'):gem?'💎 '+gem:'🪙 '+short(cost(k))}</em></button>`}).join('');
   $('cards').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(isReplay()||S.up[k]>=maxUp(k))return;if(!canUp(k)){if(gemCost(k))say(L('Нужен 1 💎: на трассе или в заданиях','You need 1 💎: on the track or in quests'));return}const full=charge5(k);save();
     if(full){dressUp();styleSling();fanfare();say('🔋 '+tr(UPS.find(q=>q[0]===k)[2])+': '+L('уровень','level')+' '+(S.up[k]+(k==='rocket'?0:1))+'! ✨')}else tone(500+S.part[k]*130,.14,'square',.05,900+S.part[k]*130);renderUI()});
-  cupRibbon();
+  cupRibbon();modeUI();
   $('townN').textContent='🐣 '+S.chicks;$('townBtn').classList.toggle('ready',VILLAGE.some(canBuild));
-  $('questBtn').classList.toggle('ready',questReady());$('gemN').innerHTML=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+[0,1].filter(i=>!gemTaken(i)).length+'/2 &nbsp;🐣 '+kidsLeft()+'/'+KIDS;tickChest();
+  $('questBtn').classList.toggle('ready',questReady());$('gemN').innerHTML=isReplay()?'✅ '+L('всё собрано','all collected'):'💎 '+(hardOn()?[1]:[0,1]).filter(i=>!gemTaken(i)).length+(hardOn()?'/1 ':'/2 ')+' &nbsp;🐣 '+kidsLeft()+'/'+KIDS;tickChest();
 }
 function tickChest(){const left=chestLeft();$('chestT').textContent=left>0?fmt(left):L('открыть!','open!');$('chestBtn').classList.toggle('ready',left<=0)}
 setInterval(tickChest,1000);

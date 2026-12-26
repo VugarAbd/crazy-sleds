@@ -117,8 +117,8 @@ const PAGES=[
    ground(330,'#e8f0fd',8);peng(104,366,1.02,{hat:1,scarf:1,look:[.9,-.4],wing:t>1.3&&t<2?[2,2]:[.3,.9],mouth:t>1.3&&t<2,a:t>1.3&&t<1.7?-.12:0});
    bubble(214,116,L('Ты что,\nбезумный?','Are you\ncrazy?'),pop(2)*(t<4.2?1:0),20);bubble(104,218,L('Говорят, да','So they say'),pop(3.2),6);bubble(226,116,L('Я тоже!','Me too!'),pop(4.2),14,'#fff6cf');snow(40,-60,40);
    once('wake',1.3,()=>{sfx.smash()});once('yo',2,()=>{tone(180,.3,'sawtooth',.07,420)});once('me',4.2,()=>fanfare())}},
- {ru:'Но метель заморозила птенцов по всему склону. Спасти их можно, только если мчаться <b>вниз. Очень быстро.</b> А тормозов у саней нет.',
-  en:'But the blizzard had frozen the chicks all over the slope. The only way to save them is to race <b>down. Very fast.</b> And the sled has no brakes.',
+ {ru:'Но метель заморозила птенцов по всему склону. Спасти их можно, только если мчаться <b>вниз. Очень быстро.</b> А тормоз у саней один: <b>собственные лапы</b>.',
+  en:'But the blizzard had frozen the chicks all over the slope. The only way to save them is to race <b>down. Very fast.</b> And the only brake is <b>your own feet</b>.',
   draw(){const q=t%4.2,pull=ease(clamp(q/1.5,0,1)),go=clamp((q-1.7)/1.1,0,1),e=go*go;sky('#2f66bd','#8fbdf0','#f0f7ff');mountain(70,214,.62,'#8aa0cf','#7389bd');home(292,196,.42);home(322,200,.38,true,'#a68d74');home(268,199,.34);pine(344,206,.5);
    const y=x=>150+x*.55;c.fillStyle='#d5e3f8';c.beginPath();c.moveTo(150,190);c.quadraticCurveTo(270,184,W,204);c.lineTo(W,H);c.lineTo(0,H);c.lineTo(0,150);c.fill();
    c.fillStyle='#fff';c.beginPath();c.moveTo(0,y(0));c.lineTo(W,y(W));c.lineTo(W,H);c.lineTo(0,H);c.fill();
@@ -234,7 +234,70 @@ const BAZAR=[
    if(!see)bubble(170,214,L('Тс-с-с…\nлавины','Shhh…\navalanches'),pop(.4),30);if(yell)bubble(176,sh?204:206,L('КАПУСТА-А-А!','CABBAGE!!!'),pop(2.9)*(1.12+Math.sin(t*22)*.04),44,'#e9ffd9');
    snow(40,-50,40);once('sh',.4,()=>shh('highpass',4000,5000,.5,.05));once('se',2.2,()=>sfx.gem());once('ye',2.9,()=>tone(360,.9,'sawtooth',.09,300));once('av',3.4,()=>{shh('lowpass',300,80,2.6,.35,0,1.2);tone(46,2.4,'sine',.2,34)})}}
 ];
-const BOOKS={shah:PAGES,bazar:BAZAR};
+/* Эльбрус издали: два купола */
+const elbMt=(x,y,k)=>at(x,y,k,0,()=>{shape('M-220 0L-170 -48L-130 -96Q-96 -166 -58 -170Q-24 -168 -2 -126Q22 -152 48 -156Q86 -154 118 -92L166 -44L220 0z','#7f93c4',0);shape('M48 -156Q86 -154 118 -92L166 -44L220 0H60L40 -60L62 -104z','#6a7fb4',0);shape('M-130 -96Q-96 -166 -58 -170Q-24 -168 -2 -126Q22 -152 48 -156Q86 -154 118 -92L98 -74L78 -92L58 -62L34 -88L10 -58L-14 -86L-40 -56L-64 -84L-90 -58L-108 -78z','#fff',0)});
+/* снежный барс. o: look, arm, mouth, laugh, a, tail */
+function leo(x,y,k,o={}){const w='#e6e9f1',s0='#5b6382',[lx,ly]=o.look||[0,0],[a1,a2]=o.arm||[.25,.25];
+  at(x,y,k,o.a||0,()=>{c.lineJoin=c.lineCap='round';const q=Math.sin(t*4)*10;
+    rope(`M24 -16Q${62+q} -10 ${64+q} -46T${46+q} -84`,K,23);rope(`M24 -16Q${62+q} -10 ${64+q} -46T${46+q} -84`,w,16);c.setLineDash([5,13]);rope(`M24 -16Q${62+q} -10 ${64+q} -46T${46+q} -84`,s0,16);c.setLineDash([]);
+    for(const s of[-1,1])oval(s*13,-3,12,7,w);for(const[s,v]of[[-1,a1],[1,a2]])at(s*25,-50,1,-s*v,()=>{oval(s*3,17,9,20,w,3,-s*.12);oval(s*3,8,2.6,3.4,s0,0);oval(s*4,20,2.6,3.4,s0,0)});
+    oval(0,-35,28,32,w);oval(0,-30,17,23,'#fff',0);for(const[a,b]of[[-20,-46],[21,-44],[-22,-26],[23,-28]])oval(a,b,3.4,4.4,s0,0);
+    oval(0,-62,23,8,'#ff8a1f');
+    at(0,-86,1,o.tilt||0,()=>{for(const s of[-1,1]){oval(s*21,-21,9,9,w);oval(s*21,-20,4.5,4.5,'#ffb3c0',0)}oval(0,0,29,26,w);for(const[a,b]of[[0,-20],[-10,-16],[10,-16],[-23,-6],[23,-6],[-24,5],[24,5]])oval(a,b,2.8,2.6,s0,0);
+      oval(-7,10,10,8,'#fff',0);oval(7,10,10,8,'#fff',0);
+      if(o.laugh)for(const s of[-1,1]){c.lineWidth=3.2;c.strokeStyle=K;c.beginPath();c.arc(s*10,-1,5.5,Math.PI+.2,-.2);c.stroke()}else for(const s of[-1,1]){oval(s*10,-3,7,8,'#fff',2.4);oval(s*10+lx*3,-3+ly*4,3.8,4.8,K,0);oval(s*10+lx*3+1.3,-5+ly*4,1.4,1.6,'#fff',0)}
+      if(o.mouth||o.laugh)shape('M-9 11Q0 17 9 11Q7 25 0 25Q-7 25 -9 11z','#7a2f3f',2.5);else rope('M0 8V12M0 12Q-4 16 -8 13M0 12Q4 16 8 13',K,2.4);oval(0,6,4,3,'#ff7f93',2);
+      for(const s of[-1,1])rope(`M${s*17} 9L${s*34} 5M${s*17} 12L${s*34} 14`,K,1.8)})})}
+/* медведь Миша в войлочной шляпе */
+function misha(x,y,k,o={}){const w='#8f5d3a',d='#6d4329',m='#e3bd8e',[lx,ly]=o.look||[0,0],[a1,a2]=o.arm||[.2,.2];
+  at(x,y,k,o.a||0,()=>{c.lineJoin=c.lineCap='round';for(const s of[-1,1])oval(s*20,-4,16,9,d);for(const[s,v]of[[-1,a1],[1,a2]])at(s*36,-60,1,-s*v,()=>oval(s*4,20,12,26,w,3,-s*.12));
+    oval(0,-44,40,42,w);oval(0,-38,26,30,m,0);oval(0,-76,30,9,'#2f7de0');
+    at(0,-106,1,o.tilt||0,()=>{for(const s of[-1,1]){oval(s*27,-20,10,10,w);oval(s*27,-19,5,5,m,0)}oval(0,0,36,31,w);oval(0,12,17,13,m,2.5);oval(0,5,6.5,4.6,'#2a1c14',0);
+      if(o.shut)for(const s of[-1,1]){c.lineWidth=3;c.strokeStyle=K;c.beginPath();c.arc(s*13,-5,5.5,.2,Math.PI-.2);c.stroke()}else for(const s of[-1,1]){oval(s*13,-6,6.6,7.4,'#fff',2.4);oval(s*13+lx*3,-6+ly*3,3.6,4.4,K,0)}
+      if(o.mouth)oval(0,19,7,6,'#5a1020',2.4);else rope('M0 10V15M-6 17Q0 21 6 17',K,2.4);
+      if(!o.nohat){shape('M-42 -20Q0 -34 42 -20Q0 -12 -42 -20z','#f4efe4',2.8);shape('M-22 -23L-17 -46Q0 -52 17 -46L22 -23Q0 -29 -22 -23z','#f4efe4',2.8);shape('M-21 -24Q0 -30 21 -24L20 -30Q0 -36 -20 -30z','#b8323a',0)}})})}
+const barrel=(x,y,k)=>at(x,y,k,0,()=>{shape('M-84 -4V-60Q-84 -92 -52 -92H60Q90 -92 90 -60V-4z','#e2412f');for(const a of[-50,-4,42])shape(`M${a} -92H${a+22}V-4H${a}z`,'#fff',0);shape('M-84 -4V-60Q-84 -92 -52 -92H60Q90 -92 90 -60V-4z',null,3);oval(-60,-48,27,43,'#cfd6e2');shape('M-74 -8V-44Q-60 -56 -46 -44V-8z','#4a2f1e');shape('M-60 -93Q0 -108 66 -93Q40 -86 0 -88Q-30 -86 -60 -93z','#fff',2.5);rope('M50 -92V-120',K,9);rope('M50 -92V-120','#8d93a3',5)});
+const flag=(x,y,k,text)=>at(x,y,k,0,()=>{rope('M0 0V-46',K,7);rope('M0 0V-46','#8a5a33',3);shape(`M0 -48H${74+Math.sin(t*6)*3}L${66+Math.sin(t*6)*3} -34L74 -20H0z`,'#e23b3b');c.fillStyle='#fff';c.font='900 17px system-ui,Roboto,sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText(text,6,-33)});
+const ELBRUS=[
+ {ru:'С Базардюзю видно далеко. Аркадий смотрел в бинокль и вдруг замер: <b>над двуглавой горой кружит Метель</b>! А в лапах у неё яйца.',
+  en:'You can see far from Bazarduzu. Arkady looked through his binoculars and froze: <b>the Blizzard was circling a mountain with two heads</b>! And she had the eggs.',
+  draw(){sky('#2c3f86','#8d9be0','#ffd9c4');elbMt(196,262,.92);storm(220+Math.sin(t*.7)*22,72,.62,Math.sin(t*1.3)>0?1:0);for(let i=0;i<3;i++)egg(196+i*24+Math.sin(t*.7)*22,112+Math.sin(t*3+i)*5,.4,Math.sin(t*2+i)*.3);
+   for(const[x,y,q]of[[30,256,44],[140,266,54],[262,258,60],[350,262,40]])oval(x+Math.sin(t*.5+x)*5,y,q*1.4,q*.4,'#fff',0);flag(143,104,pop(1.2),L('5642 м','5642 m'));
+   ground(304);goat(112,372,1.2,{look:[.8,-.6],arm:[.3,2.1],wide:t>1.8,mouth:t>1.8&&Math.sin(t*12)>0});at(146,268,1,-.25,()=>{shape('M-20 -9H10V7H-20z','#33405e');shape('M10 -12H28V10H10z','#22304c');oval(28,-1,4,10,'#9fd8f5',2.5)});
+   peng(256,374,1.1,{hat:1,scarf:1,look:[-.1,-.9],wing:t>2.4?[2.4,2.4]:[.3,.3],mouth:t>2.4});bubble(118,214,L('Это она!','That is her!'),pop(1.8),-6);snow(20,-10,20);once('w',.2,()=>shh('bandpass',380,820,2.6,.13,0,2));once('a',1.8,()=>sfx.alarm())}},
+ {ru:'На вершине, на самом ветру, сидел <b>снежный барс Эльбрусик</b> и смеялся так, что падал в сугроб: «На санках? Отсюда?! Да тут даже я хожу пешком!»',
+  en:'On the summit, right in the wind, sat <b>Elbrusik the snow leopard</b>, laughing so hard he fell into a drift: “On a sled? From here?! Even I walk down!”',
+  draw(){sky('#1f4fae','#7fb2ec','#eaf5ff');mountain(40,310,.55,'#8aa0cf','#7389bd');mountain(330,314,.5,'#8aa0cf','#7389bd');for(const[x,y,q]of[[40,300,44],[170,310,60],[310,302,50]])oval(x+Math.sin(t*.5+x)*5,y,q*1.5,q*.4,'#fff',0);
+   shape('M150 330Q196 190 252 184Q314 190 372 330z','#fff',0);shape('M252 184Q314 190 372 330H300Q300 240 252 184z','#dbe7fa',0);flag(276,212,.72,L('5642 м','5642 m'));
+   const fall=t>3.2,q=Math.min(1,Math.max(0,(t-3.2)*2));leo(246-q*20,fall?234:206-Math.abs(Math.sin(t*9))*5,.94,{laugh:t>.5,arm:t>.5?[.9,1.4+Math.sin(t*14)*.3]:[.2,.2],a:fall?-1.2*q:Math.sin(t*9)*.05});
+   ground(326,'#eef4ff');peng(84,376,1.05,{hat:1,scarf:1,look:[.8,-.7],cross:1,wing:[.2,.9]});goat(166,380,.98,{look:[.6,-.8],arm:[.3,.3],wide:t>.8});
+   bubble(118,130,L('На санках?!\nХА-ХА-ХА!','On a sled?!\nHA-HA-HA!'),pop(.6)*(1+Math.sin(t*16)*.02),56);if(t>2.4)bubble(92,240,L('Ага. Садись.','Yep. Hop on.'),pop(2.4),-4,'#fff6cf');snow(60,-90,34);
+   [.6,.8,1,1.2,1.4].forEach((a,i)=>once('h'+i,a,()=>tone(i%2?640:760,.1,'triangle',.08,500)));once('f',3.3,()=>sfx.fall())}},
+ {ru:'Ниже стояли круглые домики, «Бочки». Аркадий увидел в одной <b>большой мохнатый мешок</b>. «Капуста!» — решил он и укусил. Мешок проснулся.',
+  en:'Below stood round huts called the Barrels. In one of them Arkady saw <b>a big furry sack</b>. “Cabbage!” he decided, and took a bite. The sack woke up.',
+  draw(){sky('#7f8fab','#c9d3e2','#eef3f8');elbMt(180,230,.66);ground(262);barrel(76,330,.96);barrel(318,300,.62);ground(330,'#f3f7fd');
+   const up=ease(seg(2,2.5));if(up<1){at(214,374,1,Math.sin(t*2)*.02,()=>{oval(0,-26,56,32+Math.sin(t*2)*2,'#8f5d3a');for(let i=0;i<9;i++)rope(`M${-36+i*9} ${-40+(i%3)*12}l5 8`,'#6d4329',3)});c.fillStyle=K;c.font='900 22px system-ui';c.textAlign='center';for(let i=0;i<3;i++){const z=(t*.5+i*.33)%1;c.globalAlpha=1-z;c.fillText('Z',238+z*30,326-z*50)}c.globalAlpha=1}
+   else misha(224,380,1.08,{look:[-1,.1],mouth:t<3.6,arm:[1.2,1.2],nohat:t<3.4,a:Math.sin(t*20)*.02*(t<3.2?1:0)});
+   goat(122-up*18,378,1.08,{look:[1,.2],wide:up>0,arm:up>0?[2.4,2.4]:[.3,1.2],mouth:t>.6&&t<1.6||up>0,a:t>1.5&&t<2?.3:0});
+   bubble(110,226,L('Капуста!','Cabbage!'),pop(.6)*(t<1.9?1:0),6,'#e9ffd9');if(t>2)bubble(244,196,L('КТО КУСАЕТСЯ?!','WHO IS BITING?!'),pop(2)*(1+Math.sin(t*20)*.03)*(t<4?1:0),0);if(t>4)bubble(232,196,L('Метель? Она и мой\nмёд заморозила! Я с вами','The Blizzard? She froze\nmy honey! I am in'),pop(4),4);snow(20,-20,24);
+   once('b',1.7,()=>sfx.crunch());once('r',2.05,()=>tone(110,.8,'sawtooth',.16,60))}},
+ {ru:'«Осторожно, — сказал Миша. — Там <b>трещины</b>, которых не видно, туман и ратраки с фарами. А внизу вулкан. Он спит. <b>Ну, почти.</b>»',
+  en:'“Careful,” said Misha. “There are <b>crevasses</b> you cannot see, fog, and snowcats with headlights. And below is a volcano. It is asleep. <b>Well, almost.</b>”',
+  draw(){c.fillStyle='#fff6e2';c.fillRect(0,0,W,H);const pan=(d,f,k)=>{if(k<=0)return;c.save();c.translate(0,(1-ease(k))*40);c.globalAlpha=ease(k);const p=new Path2D(d);c.save();c.clip(p);f();c.restore();c.lineJoin='round';c.lineWidth=5;c.strokeStyle=K;c.stroke(p);c.restore();c.globalAlpha=1};
+   pan('M10 10H176L158 186H10z',()=>{sky('#4aa3d8','#dff6ff');c.fillStyle='#fff';c.fillRect(0,110,64,120);c.fillRect(116,118,90,120);shape('M64 110L74 150L68 200H112L108 150L116 118L100 126L86 118z','#1f4f86',0);shape('M64 110L74 150L68 200H60z','#8fd4f5',0);const q=(t*.6)%1.3,x=20+q*130,y=104-Math.sin(Math.min(1,q)*Math.PI)*44;at(x,y,1,-.2+q*.5,()=>{oval(0,0,24,6,'#ffc21a');peng(0,-2,.5,{hat:1,wing:[2,2],mouth:1})})},seg(0,.4));
+   pan('M190 10H350V186H172z',()=>{sky('#8494ae','#dde5ee');c.fillStyle='#eef2f7';c.fillRect(160,140,200,60);const k=.55+((t*.3)%1)*.5;at(266,168,k,0,()=>{c.globalAlpha=.4;for(const s of[-1,1])shape(`M${s*26} -40L${s*110} 40H${s*10}z`,'#fff2a8',0);c.globalAlpha=1;shape('M-50 0V-34H50V0z','#e2412f');shape('M-34 -34V-74H34V-34z','#e2412f');shape('M-26 -40V-66H26V-40z','#9fd8f5',2.5);for(const s of[-1,1]){oval(s*28,-28,9,9,'#fff6c4');shape(`M${s*44-10} 10V-20H${s*44+10}V10z`,'#232a3a',2.5)}shape('M-64 14V-6H64V14z','#ffc21a')});c.globalAlpha=.55+Math.sin(t)*.1;for(let i=0;i<5;i++)oval(200+i*36+Math.sin(t+i)*8,120+(i%2)*30,46,18,'#eef2f7',0);c.globalAlpha=1},seg(.5,.9));
+   pan('M10 200H350V380H10z',()=>{sky('#4a2f5e','#f2b394');shape('M60 400L148 262Q176 252 206 262L300 400z','#5e4a52',0);shape('M148 262Q176 252 206 262L196 276L180 268L164 280z','#ff8a2a',0);const p=Math.max(0,Math.sin(t*1.4));for(let i=0;i<7;i++){const z=((t*.5+i*.14)%1);c.globalAlpha=(1-z)*.8;oval(177+Math.sin(i*2+t)*16*z,256-z*70,10+z*22,8+z*16,i%3?'#d9cfdc':'#ff9a4a',0)}c.globalAlpha=1;c.fillStyle='#fff3ec';c.fillRect(0,352,W,40);
+     misha(66,376,.72,{look:[.9,-.4],arm:[.2,1.6]});leo(300,376,.74,{look:[-.8,-.3]});bubble(246,232,p>.2?L('Бур-р-р…','Rumble…'):'Z-z-z…',pop(1.6),-40)},seg(1,1.4));
+   once('p1',.05,()=>sfx.crunch());once('p2',.55,()=>tone(330,.3,'sawtooth',.05,326));once('p3',1.1,()=>{tone(44,1.4,'sine',.2,32)})}},
+ {ru:'«Сейчас догоним!» — крикнул пингвин. Впятером не поместились, поехали по очереди. А тормозить теперь можно: <b>потяни палец вниз</b>, и лапы в снег!',
+  en:'“We will catch her!” shouted the penguin. All five did not fit, so they took turns. And now you can brake: <b>pull your finger down</b> and dig your feet into the snow!',
+  draw(){sky('#2f66bd','#9cc6f2','#f0f7ff');elbMt(214,210,.74);storm(300+Math.sin(t*.8)*14,84,.4,1);const y=x=>196+x*.42;c.fillStyle='#dbe7fa';c.beginPath();c.moveTo(0,170);c.lineTo(W,300);c.lineTo(W,H);c.lineTo(0,H);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(0,y(0));c.lineTo(W,y(W));c.lineTo(W,H);c.lineTo(0,H);c.fill();
+   const j=Math.sin(t*9)*3,x=176;for(let i=0;i<7;i++){const q=(t*1.4+i*.14)%1;c.globalAlpha=1-q;oval(x-40-q*110,y(x)-6-q*46+(i%3)*9,7+q*13,6+q*11,'#fff',2);c.globalAlpha=1}
+   at(0,j,1,0,()=>{misha(x-56,y(x-56)-16,.54,{a:.4,mouth:1,arm:[2.3,2.3]});peng(x-6,y(x)-26,.66,{hat:1,scarf:1,a:.4,wing:[2.4,2.4],mouth:1});leo(x+44,y(x+44)-22,.56,{a:.38,arm:[2.5,2.5],mouth:1});sled(x+8,y(x+8)-10,.5,.4,1,1)});
+   goat(70,y(70)+92,.86,{step:t*12,a:.3,look:[.9,-.2],arm:[.4+Math.sin(t*12)*.7,2.2],mouth:1,wide:1});bubble(66,206,L('А Я?!','AND ME?!'),pop(1.4),8);
+   const h=(t*.7)%1.4;at(300,314+Math.min(1,h)*34,1,0,()=>{shape('M-9 -26Q-9 -36 0 -36Q9 -36 9 -26V6Q20 4 20 16Q18 34 2 34Q-14 34 -18 14Q-18 6 -9 10z','#ffd9b8')});rope('M330 296V346M320 336L330 348L340 336','#e23b3b',5);snow(40,-60,44);once('go',.3,()=>sfx.launch());once('me',1.4,()=>tone(300,.4,'sawtooth',.06,420))}}
+];
+const BOOKS={shah:PAGES,bazar:BAZAR,elbrus:ELBRUS};
 
 /* ---------- книга ---------- */
 function setPage(){const p=PG[page];t=0;said={};box.querySelector('.stT').innerHTML=S.lang==='en'?p.en:p.ru;box.querySelector('.stD').innerHTML=PG.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');

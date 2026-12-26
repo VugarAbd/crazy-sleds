@@ -19,7 +19,7 @@ const admKit=n=>{const q=chapOf(n).no-1;return{sled:Math.min(4,q),sling:Math.min
 function admChapter(n){
   S.ch[S.level]={best:S.best,got:S.got,took:S.took,ghost:S.ghost};S.kit=null;
   for(const k in S.ch)if(+k>n)delete S.ch[k];
-  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),{up:admKit(n)},mine||{});
+  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),{up:admKit(n)},mine||{});if(chapOf(n).mt<2)S.elb0=-1;else if(S.elb0<0)S.elb0=S.chicks;
   S.tales=S.tales.filter(id=>MOUNTS.some(m=>m.id===id&&m.from<n)); /* книгу этой горы покажем снова */
 }
 function admin(){

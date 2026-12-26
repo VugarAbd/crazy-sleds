@@ -48,10 +48,14 @@ function trackOf(level,way){
     gorge(){slope(rr(104,128),-.29,'gorge')}, /* узкое ущелье между скал */
     icy(){slope(rr(60,80),-.3,'ice');down()}, /* ледопад: крутой голый лёд */
     scree(){wave('scree',90,-.28,.7,30)}, /* осыпь: поперёк катятся камни */
+    /* Эльбрус */
+    glac(){const n=hardOn()?170:116,o=slope(n,-.25,'glac');for(let q=60;q<n-20;q+=84){const s0=Math.round((o.s0+q)/2)*2,r=hash(s0,5,seed),side=r<.5?-1:1;crevs.push({s0,s1:s0+(hardOn()?8:6),bu:side*5,ru:-side*(3.2+r*2),br:!hardOn()||hash(s0,6,seed)<.55})}}, /* ледник: трещина поперёк дороги, через неё трамплин или мостик */
+    track(){slope(rr(150,176),-.22,'track')}, /* укатанная трасса, по ней ходят ратраки */
+    vents(){wave('vents',120,-.25,1,40)}, /* из-под снега бьёт пар */
     roofs(){seg('roofs',ROOF.n*ROOF.len,i=>-.05*i-ROOF.drop*Math.floor(i/ROOF.len));down()} /* дома ступеньками: едем по крышам */
   };
   /* старт всегда такой: прыжок, потом кочки. Дальше на первом уровне свой порядок, на остальных перемешанный */
-  const chap=chapOf(level);let fork=null;
+  const chap=chapOf(level),crevs=[],climbs=[];let fork=null,saddle=0;
   seg('start',24,()=>0);slope(54,-.27);ZONES.drop();ZONES.bumps();
   if(way){slope(34,-.24);slope(FK.mouth,-.17,'fork');const d=raw.length-1;fork={s0:d-FK.mouth,d,e:d+FK.all};
     if(way==='L'){seg('dive',FK.dive,i=>-.2*i-.24*(i<70?i*i/140:i-35));seg('bend',FK.bend,i=>-.28*i-.16*(i<70?i-i*i/140:35));seg('cave',FK.cave,i=>-.3*i)}
@@ -67,13 +71,20 @@ function trackOf(level,way){
     ['gorge','icy','bridge','lake','gorge','drop','tunnel','steep','climb','icy'],
     ['scree','gorge','drop','scree','bridge','rollers','climb','forest','steep','scree','tunnel'],
     ['field','forest','village','scree','road','bridge','field','drop','roofs','lake','forest','climb'],
-    ['village','roofs','road','forest','roofs','bridge','climb','village','drop','roofs','field']];
+    ['village','roofs','road','forest','roofs','bridge','climb','village','drop','roofs','field'],
+    ['steep','icy','gorge','drop','rollers','climb','steep','icy','drop','flat'],
+    ['glac','icy','drop','glac','lake','gorge','glac','bridge','steep','glac','rollers'],
+    ['track','rollers','climb','track','drop','tunnel','track','field','bridge','track','flat'],
+    ['vents','scree','steep','vents','gorge','drop','vents','scree','bridge','lake','vents','climb'],
+    ['village','road','forest','village','field','bridge','village','drop','forest','road','track']];
   const n0=(level-1)%CHAPTERS,deck=DECKS[n0].slice();
   if(n0)for(let i=deck.length-1;i>0;i--){const j=rnd()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
   /* лавина: один длинный ровный спуск посередине главы, от неё надо уехать */
   const lavAt=chap.lav?chap.lav*chap.len*M:0;let slide=null;
   /* резкие подъёмы (hills в главе — доли пути): разгон под горку, потом крутая стенка */
-  const hillAt=(chap.hills||[]).map(q=>q*chap.len*M),hills=[];
+  /* седловина Эльбруса: длинный разгон с одной вершины и подъём на другую */
+  if(chap.saddle){slope(26,-.26);slope(104,-.37,'dip');const o=seg('hill',80,(i,n)=>22*smooth(i/n));saddle=o.s1+5;climbs.push(o);slope(16,-.08);slope(36,-.3)}
+  const hillAt=((hardOn()&&chap.hillsH)||chap.hills||[]).map(q=>q*chap.len*M),hills=[];
   const hill=()=>{const h=12.5;slope(58,-.35,'dip');const o=seg('hill',50,(i,n)=>h*smooth(i/n));hills.push(o);slope(14,-.1);slope(34,-.3)};
   let pi=0;
   const need=s=>{while(raw.length<s+90){if(hillAt.length>hills.length&&raw.length>=hillAt[hills.length]&&!(lavAt&&!slide&&raw.length+150>lavAt)){hill();continue}if(lavAt&&!slide&&raw.length>=lavAt){slide=slope(236,-.3,'slide');slope(24,-.2);continue}let z=deck[pi++%deck.length];if((z==='village'||z==='road')&&altAt(raw.length,level)>2000)z='forest';ZONES[z]()}};
@@ -89,7 +100,7 @@ function trackOf(level,way){
   const offL=t=>{if(t<=0)return 0;const i=Math.min(698,Math.floor(t));return lerp(FK_L[i],FK_L[i+1],Math.min(1,t-i))};
   const C=fork?s=>C0(s)+(way==='L'?offL:offR)(s-fork.d):C0;
   /* насколько круто стоят стены каньона на каждом участке */
-  const WIDE={slide:.5,roofs:.05,scree:.9,forest:.3,field:.07,village:.09,road:.1,bridge:.45,tunnel:.45,bumps:.6,climb:.8,hill:.8,dip:.8,ice:.6,lake:.07,dive:.6,bend:.6,ledge:.6,out:.6};
+  const WIDE={slide:.5,roofs:.05,scree:.9,forest:.3,field:.07,village:.09,road:.1,bridge:.45,tunnel:.45,bumps:.6,climb:.8,hill:.8,dip:.8,glac:.4,track:.35,vents:.7,ice:.6,lake:.07,dive:.6,bend:.6,ledge:.6,out:.6};
   const zoneK=s=>{let a=0;for(const o of[-14,-5,5,14])a+=WIDE[segAt(Math.max(0,s+o)).type]??1;return a/4};
   /* ущелье: отвесные скалы у самой трассы */
   const hasG=deck.includes('gorge'),inG=s=>{let a=0;for(const o of[-12,-4,4,12])if(segAt(Math.max(0,s+o)).type==='gorge')a+=.25;return a};
@@ -126,7 +137,7 @@ function trackOf(level,way){
   const half=s=>{let h=BAL.half;for(const g of segs)if(g.type==='bridge')h=Math.min(h,4.6+Math.max(g.s0-4-s,s-g.s1-2,0)*.3);else if(g.type==='gorge')h=Math.min(h,6.5+Math.max(g.s0+6-s,s-g.s1+6,0)*.25);return h};
   /* во сколько раз дорога длиннее, когда идёт наискосок: чтобы в повороте сани не ускорялись сами */
   const stretch=s=>{if(!fork)return 1;const t=s-fork.d;if(t<=0||t>FK.hide+10)return 1;const o=way==='L'?offL:offR;return Math.hypot(1,o(t+1)-o(t))};
-  const T={level,stretch,hills,H,slope:slopeAt,segAt,kind:s=>segAt(s).type,C,dC:s=>(C(s+1)-C(s-1))/2,wall:fork?wallF:wall,half,lim,segs,need,seed,way,fork,gap:s=>fork?gap(s-fork.d):99,bank:s=>fork?bank(s-fork.d):0,get slide(){return slide}};
+  const T={level,stretch,hills,crevs,climbs,saddle,H,slope:slopeAt,segAt,kind:s=>segAt(s).type,C,dC:s=>(C(s+1)-C(s-1))/2,wall:fork?wallF:wall,half,lim,segs,need,seed,way,fork,gap:s=>fork?gap(s-fork.d):99,bank:s=>fork?bank(s-fork.d):0,get slide(){return slide}};
   return T;
 }
 
@@ -152,7 +163,7 @@ function chunkTris(TR,idx,cut,pos,col){
     grass=new THREE.Color(t.grass),river=new THREE.Color(t.groove).lerp(new THREE.Color(0x3f7fb5),.55),trod=new THREE.Color(0xc4b7a8),clay=new THREE.Color(0xa88a66),face=new THREE.Color(0x9b8468),gravel=new THREE.Color(t.rock).lerp(new THREE.Color(t.snow),.35),c=new THREE.Color(),P=[];
   const deepC=new THREE.Color(t.sky).lerp(new THREE.Color(t.groove),.45),fk=TR.fork;
   for(let r=0;r<ROWS;r++){const s=idx*CH+r*STEP,cx=TR.C(s),h=TR.H(s),row=[],mid=cut?Math.max(0,TR.gap(s)):0;
-    for(let k=0;k<COLS.length;k++){let d=COLS[k],z=-s;const inn=cut&&(TR.way==='L'?d>0:d<0);if(inn)d=TR.way==='L'?Math.min(d,mid):Math.max(d,-mid);let y=h+TR.wall(s,d);
+    for(let k=0;k<COLS.length;k++){let d=COLS[k],z=-s;const inn=cut&&(TR.way==='L'?d>0:d<0);if(inn)d=TR.way==='L'?Math.min(d,mid):Math.max(d,-mid);let y=h+TR.wall(s,d);if(TR.crevs.length&&Math.abs(d)<60&&TR.crevs.some(q=>s>q.s0&&s<q.s1))y=h-19-hash(k,idx,5)*4;
       if(!inn&&Math.abs(d)>12){const j=hash(Math.round(s/STEP),k,TR.seed);d+=(j-.5)*2.2;y+=(j-.5)*Math.min(3,(Math.abs(d)-12)*.25)}
       row.push([cx+d,y,z])}
     P.push(row)}
@@ -168,10 +179,11 @@ function chunkTris(TR,idx,cut,pos,col){
     else if(seg.type==='road'&&s>seg.s0+6&&s<seg.s1-6)c.copy(shoulder);
     else if(seg.type==='roofs'&&Math.abs(d)<10&&s>seg.s0){const p=(s-seg.s0)%ROOF.len;const hi=Math.floor((s-seg.s0)/ROOF.len)%2;c.copy(p<2.4?face:clay);if(hi)c.lerp(stone,.4);c.multiplyScalar(.96+noise*.08);if(p>2.4&&vnoise(d/3.4,s/5,TR.seed+21)>.52)c.lerp(snow,.88)}
     else if(fk&&low<-9&&s>fk.d&&s<fk.e)c.copy(noise<.5?rock:rock2).multiplyScalar(.93+noise*.14).lerp(deepC,clamp((-low-6)/40,0,.94)); /* пропасть тает в тумане */
+    else if(TR.crevs.length&&low<-3&&TR.crevs.some(q=>s>q.s0-2&&s<q.s1+2))c.copy(iceC).lerp(snow,noise*.3).lerp(new THREE.Color(0x123a66),clamp(-low/15,0,.95)); /* трещина: голубой лёд темнеет вниз */
     else if(n.y<(Math.abs(d)<11?.55:.74))c.copy(noise<.5?rock:rock2).multiplyScalar(.93+noise*.14);
     else{c.copy(snow);const drift=vnoise(d/9,s/17,TR.seed+5);
       if(Math.abs(d)<10){if((seg.type==='ice'||seg.type==='lake')&&s>0)c.lerp(iceC,.8+noise*.2);else c.lerp(blue,.05+drift*.2+(k%2?.07:0)+noise*.04);
-        if(seg.type==='forest')c.lerp(blue,.14);if(seg.type==='village'&&Math.abs(d)<7)c.lerp(trod,.3+noise*.15);if(seg.type==='scree'&&noise>.62)c.lerp(gravel,.55);if(seg.type==='ledge')c.lerp(gravel,clamp((vnoise(d/3,s/7,TR.seed+23)-.45)*1.3,0,.4));if(seg.type==='bend'||seg.type==='cave')c.lerp(iceC,.35+noise*.3)}
+        if(seg.type==='forest')c.lerp(blue,.14);if(seg.type==='glac')c.lerp(iceC,.22+noise*.2);if(seg.type==='track'&&k%2)c.lerp(blue,.2);if(seg.type==='vents'&&noise>.7)c.lerp(gravel,.22);if(seg.type==='village'&&Math.abs(d)<7)c.lerp(trod,.3+noise*.15);if(seg.type==='scree'&&noise>.62)c.lerp(gravel,.55);if(seg.type==='ledge')c.lerp(gravel,clamp((vnoise(d/3,s/7,TR.seed+23)-.45)*1.3,0,.4));if(seg.type==='bend'||seg.type==='cave')c.lerp(iceC,.35+noise*.3)}
       else{c.lerp(blue,drift*.3+noise*.06);
         /* чем ниже, тем меньше снега по сторонам: проступает трава */
         const low=clamp((1500-altAt(s,TR.level))/1500,0,1);if(low>0&&Math.abs(d)>11&&vnoise(d/7+40,s/12,TR.seed+9)<low*.72)c.lerp(grass,.78-noise*.18)}

@@ -257,3 +257,9 @@ h1{margin-top:calc(52px + env(safe-area-inset-top));font-size:34px;text-shadow:0
 .mnav button:disabled{background:#dbe3ee}
 .card.gem em{background:#2b9fe0}
 .again{display:block;margin:14px auto 6px;padding:12px 26px;border-radius:14px;background:#f2702d;color:#fff;font-size:19px;font-weight:800;box-shadow:0 4px 0 #9c3d12}
+#mode{pointer-events:auto;margin-top:7px;background:#2f6fbf;border-radius:16px;padding:7px 18px;font-size:16px;font-weight:800;box-shadow:0 3px 0 #1c4a86}
+#mode.hard{background:#b3261e;box-shadow:0 3px 0 #6e130e}
+#mist{position:fixed;inset:0;pointer-events:none;opacity:0}
+#joy.stop{border-color:#ff5a36;background:#ff5a3640}
+#joy.stop i{background:#ff5a36}
+.tok{display:inline-block;background:#fff;border:2px solid #ffc21a;border-radius:12px;padding:3px 10px;font-weight:800;margin:2px}

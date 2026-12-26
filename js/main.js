@@ -1,5 +1,6 @@
 'use strict';
 /* ---------- герой на санках ---------- */
+let brakeK=0; /* тормоз 0..1: палец потянули вниз */
 let st='menu',run=null,power=0,drag=null,targetU=0,paused=false,land=0,finishT=0,chestS=null,shakeT=0;
 const rider=new THREE.Group(),tilt=new THREE.Group(),spin=new THREE.Group(),squash=new THREE.Group(),jets=new THREE.Group();
 rider.add(tilt);tilt.add(spin);spin.add(squash);spin.position.y=.8;squash.position.y=-.8;scene.add(rider);rider.scale.setScalar(HERO_SCALE);
@@ -109,7 +110,7 @@ function show(s){st=s;const inRun=s!=='menu';$('menu').classList.toggle('hide',i
   $('top').classList.toggle('hide',s==='run');$('joy').classList.add('hide');$('airbox').classList.add('hide')}
 function toMenu(){
   hush();
-  run=null;chestS=null;drag=null;land=0;power=0;targetU=0;shakeT=0;speedK=0;Object.assign(pull,{x:0,z:0,vx:0,vz:0,side:0,snap:9});
+  run=null;chestS=null;drag=null;land=0;power=0;targetU=0;shakeT=0;speedK=0;brakeK=0;Object.assign(pull,{x:0,z:0,vx:0,vz:0,side:0,snap:9});
   chestScene.visible=false;stopFlag.visible=false;$('reward').classList.add('hide');
   clearTrail();clearParts();clearFountains();ghost.g.visible=false;
   rider.position.set(0,0,0);rider.rotation.set(0,0,0);tilt.rotation.set(0,0,0);spin.rotation.set(0,0,0);sling.visible=true;
@@ -121,14 +122,14 @@ const altUI=m=>{$('dist').firstElementChild.textContent=Math.max(0,theme().top0-
 function powerUI(){$('power').querySelector('b').textContent=Math.round(power*100)+'%';$('power').querySelector('i').style.height=power*100+'%';$('power').classList.toggle('max',power>=.95)}
 function launch(){
   const perfect=power>=.95,z=clamp(pull.z,power*pullLen()*.6,power*pullLen()),side=-pull.side*Math.min(1,power*1.6);
-  targetU=side*5.5; /* оттянул влево — летит чуть вправо */
+  brakeK=0;targetU=side*5.5; /* оттянул влево — летит чуть вправо */
   Object.assign(pull,{snap:0,snapX:-pull.x,snapZ:-z});
-  run={s:-z,u:pull.x,y:0,vy:0,air:false,jumpT:0,airSum:0,v:(30+lvl('sling')*3)*(.5+.5*power)*(perfect?1.08:1)*pace()*push(),vx:side*9,flip:0,spin:0,tumble:0,crash:0,turbo:0,charges:1,roll:0,peak:0,brake:0,shield:S.hero==='bip'?1:0,
+  run={s:-z,u:pull.x,y:0,vy:0,air:false,jumpT:0,airSum:0,skid:0,skidT:0,brk:0,brakes:0,shiver:0,climbs:0,v:(30+lvl('sling')*3)*(.5+.5*power)*(perfect?1.08:1)*pace()*push(),vx:side*9,flip:0,spin:0,tumble:0,crash:0,turbo:0,charges:1,roll:0,peak:0,brake:0,shield:S.hero==='bip'?1:0,
     nudge:false,lives:maxLives(),safe:0,dead:0,near:0,nearCoins:0,combo:0,comboT:0,top:0,t:0,picked:0,took:[],gems:0,got:0,flips:0,jumps:0,saved:0,flocks:0,won:false,road:null,roadHit:false,airShow:0,passed:false,on:null};
   $('rocket').classList.remove('nudge');paused=false;runBlend=0;camAir=0;camSlope=-.02;camFloor=TR.H(0)+3.2;lookY=camLook.y;camY=camPos.y;aimFrom.copy(camPos);aimLook.copy(camLook);
   show('run');ghostStart();turboUI();livesUI();sfx.launch();progressUI();
   powder(0,.5,z,30,7,6,run.v*.3,1.3);
-  weatherPlan();$('hint').textContent=perfect?L('ИДЕАЛЬНО! 🔥','PERFECT! 🔥'):'';const r=run;setTimeout(()=>{if(run===r&&st==='run'&&(!$('hint').textContent||$('hint').textContent.startsWith(L('ИД','PER'))))$('hint').textContent=L('Веди пальцем влево и вправо','Slide your finger left and right')},1100);
+  weatherPlan();$('hint').textContent=perfect?L('ИДЕАЛЬНО! 🔥','PERFECT! 🔥'):'';const r=run;setTimeout(()=>{if(run===r&&st==='run'&&(!$('hint').textContent||$('hint').textContent.startsWith(L('ИД','PER'))))$('hint').textContent=S.brk<3?L('Палец в стороны: руль. Вниз: тормоз 👇','Finger sideways: steer. Down: brake 👇'):L('Веди пальцем влево и вправо','Slide your finger left and right')},1100);
 }
 function turboUI(){const u=run,b=$('rocket');b.querySelector('b').textContent='×'+u.charges;b.classList.toggle('off',!u.charges&&u.turbo<=0);
   b.querySelector('i').style.width=(u.turbo>0?u.turbo/turboTime():u.charges?1:0)*100+'%'}
@@ -165,7 +166,7 @@ function bump(s,x){
 function leave(u,b){
   const it=b.it,top=(it.type==='ramp'?RAMP.h:MOUND.h)*clamp(((it.type==='ramp'?2.9:2.2)-Math.abs(it.u-u.u))/.7,0,1);
   u.y=TR.H(u.s)+top;it.hit=true;
-  if(it.type==='ramp'){takeoff(u,aim(u,hopFor(u.v)));u.jumps++;sfx.jump();$('hint').textContent=L('Свайп вверх: сальто! 🤸','Swipe up: flip! 🤸')}
+  if(it.type==='ramp'){takeoff(u,aim(u,hopFor(u.v)*hopK()));u.jumps++;sfx.jump();$('hint').textContent=L('Свайп вверх: сальто! 🤸','Swipe up: flip! 🤸')}
   else{takeoff(u,TR.slope(u.s)*u.v+2+Math.min(u.v,45)*.035);land=.5;sfx.crunch();powder(TR.C(u.s)+u.u,it.y+.8,-it.s,16,7,5,u.v*.55,1)}
 }
 function physics(dt){
@@ -178,24 +179,25 @@ function physics(dt){
   if(u.turbo>0){u.turbo-=dt;u.v=Math.max(u.v,Math.min(u.v+BAL.turboAcc*dt,44+S.up.rocket*.8+(AV.st==='chase'?17:0)))}
   if(!u.air){
     /* чем дальше от вершины, тем тяжелее снег: любой заезд когда-нибудь заканчивается */
-    const far=(BAL.far+lvl('sled')*BAL.farSled+lvl('sling')*BAL.farSling)*theme().mult;
+    const far=(BAL.far+lvl('sled')*BAL.farSled+lvl('sling')*BAL.farSling)*rangeK();
     const rub=BAL.rub*(1+(Math.max(0,u.s)/far)**2)*(1-bl('rink')*.03)*glide()*(kind==='ice'||kind==='lake'?.4:kind==='slide'||kind==='dip'||kind==='hill'?.55:kind==='dive'?.8:1); /* на крутом спуске санки несёт */
     const k=TR.slope(u.s);/* хорошие санки легче берут подъёмы */
-    const P=pace()**2;u.v+=(-k*BAL.slopeG*P*(k>0?uphill()/(1+lvl('sled')*.03):1)-rub*P-u.v*u.v*BAL.drag)*dt;
+    const P=pace()**2;u.v+=(-k*BAL.slopeG*P*(k>0?uphill()*(u.fed?.72:1)/(1+lvl('sled')*.03):1)-rub*P-u.v*u.v*BAL.drag)*dt;
     if(WX.face&&!u.won&&u.turbo<=0&&u.v>15)u.v=Math.max(15,u.v-WX.face*(3+u.v*.09)*windHold()*dt); /* ветер в лицо тормозит, но сам не останавливает; турбо пробивает */
+    rideFeel(u,dt,kind);
     u.v=clamp(u.v,0,75);
     /* отрыв от земли, когда гора уходит из-под санок */
     if(u.v>6&&!u.on&&kind!=='dive'&&kind!=='bend'){ /* перед поворотом и в нём санки держатся за дорогу */
-      if(kind==='kick'||kind==='cliff'){if(TR.slope(u.s)<-.12)takeoff(u,-.34*u.v+hopFor(u.v))} /* большой прыжок с обрыва */
+      if(kind==='kick'||kind==='cliff'){if(TR.slope(u.s)<-.12)takeoff(u,-.34*u.v+hopFor(u.v)*hopK())} /* большой прыжок с обрыва */
       else{const vy=Math.min(u.vy,aim(u,clamp(u.v*.1,1.5,5))),T=.14,y0=u.y-TR.bank(u.s)*u.u,fly=t=>y0+vy*t-BAL.g*t*t/2-TR.H(u.s+u.v*t);
         if(fly(T)>.55&&fly(T/2)>.02)takeoff(u,vy)}}
   }
   /* инерция: на льду санки заносит, в воздухе рулить труднее; не зависит от частоты экрана */
-  const gr=grip(),[k,dmp]=u.air?[22*gr,8*gr]:kind==='ice'||kind==='lake'?[26*gr,5*gr]:kind==='cave'?[50*gr,10*gr]:[75,15]; /* ловкость помогает в воздухе и на льду */
+  const gr=grip(),[k,dmp]=u.air?[22*gr,8*gr]:kind==='ice'||kind==='lake'?[26*gr,5*gr]:kind==='cave'?[50*gr,10*gr]:[75*(1-.38*u.shiver)*(u.skid>0?.55:1),u.skid>0?5.5:15]; /* на большой скорости руль тяжелее, в заносе санки несёт дальше; ловкость помогает в воздухе и на льду */
   const[lo,hi]=TR.lim(u.s),aimU=clamp(targetU+bendPush(u)+(['bridge','bend','cave'].includes(kind)?0:WX.gust*WX.dir*1.1*windHold()),lo,hi); /* порыв ветра чуть сносит, на мосту нет */
   for(let left=dt;left>0;left-=1/120){const h=Math.min(left,1/120);u.vx+=((aimU-u.u)*k-u.vx*dmp)*h;u.u=clamp(u.u+u.vx*h,lo,hi)}
   if(!u.air)u.flip-=u.flip*damp(12,dt);
-  u.s+=u.v*dt/TR.stretch(u.s);forkStep(u);if(u.void)return;
+  u.s+=u.v*dt/TR.stretch(u.s);forkStep(u);if(u.void)return;if(elbRun(u,dt))return;
   const on=bump(u.s,u.u),floor=TR.H(u.s)+TR.bank(u.s)*u.u,gy=floor+(on?on.h:0);
   if(!u.air&&u.on&&u.on.h>.3&&(!on||on.it!==u.on.it))leave(u,u.on);
   else if(!u.air){u.vy=clamp((gy-u.y)/dt,-60,40);u.y=gy}
@@ -206,7 +208,7 @@ function physics(dt){
   u.on=u.air?null:on;
   /* поза */
   const x=TR.C(u.s)+u.u,z=-u.s,lean=clamp(u.vx/14,-1,1);
-  rider.position.set(x,u.y,z);rider.rotation.y=-Math.atan(TR.dC(u.s))-lean*.35;rider.rotation.z=-lean*.24+Math.atan(TR.bank(u.s));
+  rider.position.set(x,u.y,z);rider.rotation.y=-Math.atan(TR.dC(u.s))-lean*.35;rider.rotation.z=-lean*.24+Math.atan(TR.bank(u.s))+Math.sin(clock*43)*.05*u.shiver;if(u.skid>0)rider.rotation.y-=Math.sign(u.vx)*Math.sin(u.skid*5.7)*.5;
   const pitch=u.air?clamp(Math.atan(u.vy/Math.max(u.v,14))*.55,-.55,.45):Math.atan(TR.slope(u.s)+(u.on?u.on.k:0));
   tilt.rotation.x=lerp(tilt.rotation.x,pitch,damp(u.on?26:14,dt));spin.rotation.x=u.flip;u.tumble=Math.max(0,u.tumble-dt*1.6);spin.rotation.y=u.tumble*Math.PI*4;
   if(u.s<0)setRopes(.4-u.s,u.u);else snapStep(dt);
@@ -241,12 +243,12 @@ function physics(dt){
   /* скорость падает, а турбо не использовано: подсказываем кнопку */
   const need=(u.v<15||kind==='hill'&&TR.slope(u.s)>.05&&u.v<24)&&u.charges>0&&u.turbo<=0&&!u.air&&u.t>3;
   if(need!==u.nudge){u.nudge=need;$('rocket').classList.toggle('nudge',need);if(need)$('hint').textContent=L('Жми 🚀, пока не встал!','Hit 🚀 before you stop!');else if($('hint').textContent.startsWith(L('Жми','Hit')))$('hint').textContent=''}
-  hillHint(u);
+  hillHint(u);if(kind!=='hill'&&u.hill&&!u.hill.won&&u.s>u.hill.s1){u.hill.won=true;u.climbs++}
   if(u.v<BAL.stop&&!u.air&&u.turbo<=0&&u.t>.6){if(kind==='hill'&&!u.won)rollStart(u);else end()}
 }
 /* резкий подъём: не хватило скорости — скатываешься назад. Успел нажать турбо — едешь дальше */
 function hillHint(u){
-  if(u.won||u.dead>0)return;const h=TR.hills.find(q=>u.s>q.s0-42&&u.s<q.s1);
+  if(u.won||u.dead>0)return;const near=q=>u.s>q.s0-42&&u.s<q.s1,h=TR.hills.find(near)||TR.climbs.find(near);
   if(h&&u.hill!==h){u.hill=h;const t=u.charges?L('⛰️ Подъём! Жми 🚀','⛰️ Climb! Hit 🚀'):L('⛰️ Подъём! Держи скорость','⛰️ Climb! Keep your speed');$('hint').textContent=t;setTimeout(()=>{if($('hint').textContent===t)$('hint').textContent=''},2500)}
 }
 function rollStart(u){u.roll=.001;u.back=true;u.rv=0;u.peak=u.s;u.v=0;u.vy=0;sfx.voice();say(L('Не-е-ет! 😱','Nooo! 😱'))}
@@ -256,11 +258,28 @@ function rollStep(u,dt){
   const x=TR.C(u.s)+u.u;rider.position.set(x,u.y,-u.s);tilt.rotation.x=Math.atan(TR.slope(u.s));rider.rotation.z=Math.sin(u.roll*9)*.1;tBreak=true;
   if(Math.random()<.5)powder(x,u.y,-u.s,3,3,3,0,.8);if(u.roll>1.5)end();
 }
+/* КАК НА НАСТОЯЩИХ САНКАХ. Тормоз есть на всех горах. С Базардюзю добавляются: резкий поворот снимает скорость,
+   после 70 км/ч санки трясёт и руль тяжелеет, к 80 сильнее всего, а рывок на такой скорости уводит в занос */
+function rideFeel(u,dt,kind){
+  const x=TR.C(u.s)+u.u;
+  if(brakeK>0&&!u.won&&u.turbo<=0&&u.dead<=0){
+    if(!u.brk){u.brk=.001;u.brakes++;if(S.brk<9)S.brk++;$('hint').textContent=''}
+    u.v=Math.max(Math.min(u.v,9),u.v-(6+13*brakeK)*(kind==='ice'||kind==='lake'?.45:1)*dt); /* на льду тормозит хуже; совсем не остановит */
+    if((u.brk-=dt)<0){u.brk=.13;if(u.v>10)sfx.brake()}
+    if(u.v>10)for(const q of[-1,1])if(Math.random()<.8)emit(x+q*.75,u.y+.25,-u.s-.7,q*R(2,7),R(2,6),-u.v*.35,R(.4,.8),R(.35,.7),0xffffff,9,1,.75);
+  }else u.brk=0;
+  if(!theme().mt){u.shiver=0;return}
+  const q=clamp((u.v*1.8-70)/11,0,1);u.shiver=u.turbo>0?q*.35:q;u.skid=Math.max(0,u.skid-dt);u.skidT=Math.max(0,u.skidT-dt);
+  const side=Math.abs(u.vx);
+  if(!u.won&&u.turbo<=0&&side>6)u.v-=(side-6)*(theme().mt>1?.25:.1)*carveK()*dt;
+  if(q>0&&u.turbo<=0&&side>15+(1-carveK())*4&&!u.skidT&&u.dead<=0&&!u.won&&kind!=='bend'&&kind!=='cave'){u.skid=.55;u.skidT=1.4;say(L('Занесло! 😬','Skidding! 😬'));shakeT=Math.max(shakeT,.2);sfx.crunch()}
+  if(u.skid>0){u.v-=9*carveK()*dt;if(Math.random()<.9)emit(x-Math.sign(u.vx)*.9,u.y+.3,-u.s,-Math.sign(u.vx)*R(3,9),R(2,6),-u.v*.4,R(.5,.9),R(.4,.7),0xffffff,8,1.2,.75)}
+}
 function touchDown(u,gy){
   const gv=TR.slope(u.s)*u.v,impact=gv-u.vy;u.y=gy;u.vy=gv;u.air=false;
   const big=u.jumpT>.45,x=TR.C(u.s)+u.u,z=-u.s,n=Math.round(u.flip/(Math.PI*2)),err=Math.abs(u.flip-n*Math.PI*2);
   if(u.jumpT>.2){land=clamp(impact/20,.35,1);powder(x,u.y,z+1,big?30:10,big?12:5,big?6:3,u.v*.45,big?1.05:.8);if(!big)sfx.crunch();if(big){sfx.land();shakeT=clamp(impact/70,.1,.4)}}
-  if(big){u.airSum+=u.jumpT}
+  if(big){u.airSum+=u.jumpT;if(S.hero==='bars'&&err<=1)u.v+=1.5}
   if(err>1){u.v*=.6;u.crash=1;u.tumble=1;sfx.fall();say()}
   else if(n>0){u.flips+=n;u.v+=1.5*n;say(L('САЛЬТО x','FLIP x')+n+'! 🤸');sfx.gem()}
   else if(u.jumpT>1.6){u.v+=2;say(L('Чистая посадка! ✨','Clean landing! ✨'))}
@@ -284,7 +303,7 @@ function collide(u,dt){
       if(du<r&&h<tall&&h>-2){
         if(u.safe>0&&it.type==='icicle'&&it.go>.8)iceBreak(u,it,x); /* пока мигает, льдина разлетается, но жизнь не отнимает */
         if(u.safe>0||u.dead>0)continue; /* только что ударились: даём секунду прийти в себя */
-        it.hit=true;
+        it.hit=true;if(bearSmash(u,it,x))continue;
         if(it.type==='wash'){washHit(u,it,x);continue} /* бельё: мягко, жизнь не отнимает */
         u.crash=.8;land=1;shakeT=.35;powder(x,u.y,-u.s-1,20,9,7,u.v*.55,1.4);
         const guard=u.shield>0; /* щит Бипа: удар без потери жизни */
@@ -292,9 +311,10 @@ function collide(u,dt){
           if(it.type==='sball')it.g.children[0].visible=false;else if(it.type==='snowman'||it.type==='boulder')it.g.visible=false;continue}
         if(it.type==='sheep'){u.v*=.6;u.roadHit=true;it.fx=(it.u>=u.u?1:-1)*9;it.y=TR.H(it.s);sfx.bleat();say(L('БЕ-Е-Е! 🐑','BAA-A! 🐑'));continue} /* овца мягкая: только тормозит */
         if(it.type==='hole'){u.v*=.4;sfx.splash();sfx.voice();say(L('Бульк! 💦','Splash! 💦'));burst(x,it.y+.6,-it.s,[0x5fb8e8,0xffffff],30,u.v*.5,.9)}
-        else{u.v*=.5;(it.type==='rock'||it.type==='stone'||it.type==='fall'||it.type==='chimney'?sfx.stone:it.type==='pine'||it.type==='log'?sfx.wood:sfx.smash)(it.type==='pine');sfx.voice();say();
+        else{u.v*=.5;(it.type==='rock'||it.type==='stone'||it.type==='fall'||it.type==='chimney'||it.type==='ratrak'||it.type==='gond'?sfx.stone:it.type==='pine'||it.type==='log'?sfx.wood:sfx.smash)(it.type==='pine');sfx.voice();say();
           if(it.type==='gate'){burst(x,it.y+1,-it.s,theme().fork?[0xbfeaff,0xffffff,0x8fdcff]:[0xb99a70,0x8d7052,0xffffff],34,u.v*.6,.7);it.g.visible=false}
           else if(it.type==='icicle')iceBreak(u,it,x);
+          else if(it.type==='ratrak'||it.type==='gond')burst(x,it.y+1.4,-it.s,[0xffc21a,0xffffff,0xe2412f],22,u.v*.5,.5);
           else if(it.type==='sball'){burst(x,it.y+1,-it.s,[0xffffff,0xe6effc],26,u.v*.6,.7);it.g.children[0].visible=false}
           else if(it.type==='snowman'||it.type==='boulder'){burst(x,it.y+1,-it.s,[0xffffff,0xffffff,0xf2a23a],26,u.v*.6,.7);it.g.visible=false}
           else{burst(x,it.y+1,-it.s,it.type==='log'?[0x8a5a33,0xffffff]:it.type==='pine'?[theme().pine,0xffffff]:it.type==='stone'||it.type==='fall'||it.type==='chimney'?[theme().rock,theme().rock2,0xffffff]:[0xffffff],14,u.v*.6);it.g.rotation.z=it.u>u.u?-1.1:1.1}}
@@ -319,14 +339,16 @@ function end(){
   if(top>S.speed){if(S.speed&&top>=S.speed+10){extra+=PAY.speed;notes.push(L('⚡ Рекорд скорости ','⚡ Speed record ')+top+L(' км/ч',' km/h')+': +'+PAY.speed+' 🪙')}S.speed=top}
   if(u.flips>=4){extra+=PAY.flips;notes.push(L('Мастер сальто','Flip master')+': +'+PAY.flips+' 🪙')}
   ghostSave(m);
+  for(const id of unlockElb())notes.push('🎉 '+L('Новый герой: ','New hero: ')+'<b>'+heroName(id)+'</b>! '+L('Выбери его в 🎭','Pick him in 🎭'));
+  if(won&&hardOn())notes.push(hardWon(S.level));
   if(unlockBip())notes.push(L('🤖 Открыт новый герой: Бип!','🤖 New hero unlocked: Beep!'));
   if(u.avOk)notes.push(L('❄️ Ты ушёл от лавины!','❄️ You outran the avalanche!'));
   S.got|=u.got;if(!free)S.took=[...new Set([...S.took,...u.took])]; /* всё с трассы берётся один раз за главу */
-  if(free){coins=extra=0;const keep=notes.filter(n=>n.startsWith('🤖'));notes.length=0;notes.push(...keep);notes.push(allDone()?L('🎿 Свободный заезд: все горы пройдены, всё собрано!','🎿 Free ride: every mountain complete, everything collected!'):L('🎿 Свободный заезд: здесь ты уже всё собрал.<br>Монеты и алмазы: ','🎿 Free ride: you have collected everything here.<br>Coins and gems: ')+chapLabel(S.max,S.level))}
+  if(free){coins=extra=0;const keep=notes.filter(n=>/^(🤖|🎉|😈|<b>😈)/u.test(n));notes.length=0;notes.push(...keep);notes.push(allDone()?L('🎿 Свободный заезд: все горы пройдены, всё собрано!','🎿 Free ride: every mountain complete, everything collected!'):L('🎿 Свободный заезд: здесь ты уже всё собрал.<br>Монеты и алмазы: ','🎿 Free ride: you have collected everything here.<br>Coins and gems: ')+chapLabel(S.max,S.level))}
   coins+=extra;S.coins+=coins;S.gems+=gems;S.runs=(S.runs||0)+1;meRun();
   /* турнир: самая дальняя глава. Когда пройдены все, это последняя, иначе лучшим игрокам негде соревноваться */
   if(S.level===S.max){const t=cupRun(m,cupCoins(u,m,top));if(t)notes.push(t)}
-  if(!free)progress({dist:m,coins:u.picked,flips:u.flips,jumps:u.jumps,runs:m>=50?1:0,far:m,gems:u.gems,speed:top,rescue:u.saved,sheep:u.flocks,near:u.near,levels:won?1:0});
+  if(!free)progress({dist:m,coins:u.picked,flips:u.flips,jumps:u.jumps,runs:m>=50?1:0,far:m,climbs:u.climbs,crev:u.crev||0,brake:u.brakes,smooth:won&&!u.brakes?1:0,gems:u.gems,speed:top,rescue:u.saved,sheep:u.flocks,near:u.near,levels:won?1:0});
   const passed=S.level;
   if(won&&first){ /* глава пройдена впервые: открываем следующую, её навыки с нуля. Пройденная остаётся как есть */
     S.done.push(S.level);
@@ -334,8 +356,9 @@ function end(){
       const to=S.level+1,jump=chapOf(to).mt!==chapOf(S.level).mt;
       notes.push(jump?L(`🏔️ <b>${mountName()}: гора пройдена!</b><br>Впереди новая гора: `,`🏔️ <b>${mountName()} complete!</b><br>A new mountain awaits: `)+`<b>${mountName(to)}</b>, ${mountOf(to).peak} ${L('м','m')}`
         :L('🏁 Глава ','🏁 Chapter ')+theme().no+L(' пройдена!<br>Дальше глава ',' complete!<br>Next: chapter ')+chapOf(to).no+': <b>'+tr(chapOf(to).name)+'</b>');
+      if(jump){S.day='';S.week=-1} /* на новой горе новые задания */
       if(jump&&S.coins){notes.push('🏦 '+S.coins+L(' 🪙 ушли в копилку деревни',' 🪙 went to the village bank'));S.bank+=S.coins;S.coins=0}
-      S.max=Math.max(S.max,S.level+1);goChapter(S.level+1);
+      S.max=Math.max(S.max,S.level+1);goChapter(S.level+1);unlockElb();
     }else notes.push(L(`🏔️ <b>${mountName()}: гора пройдена!</b><br>Следующая гора ${NEXT_MOUNT[0]}, скоро! А пока любую главу можно пройти ещё раз в 🗺️`,`🏔️ <b>${mountName()} complete!</b><br>Next mountain: ${NEXT_MOUNT[1]}, coming soon! Replay any chapter in 🗺️`));
   }
   save();
@@ -351,8 +374,8 @@ function results(){
   const r=run.result;st='end';
   const table=r.lines.map(l=>`<div class="sum"><span>${l[0]}</span><b>${r.free?'':'+'+Math.round(l[1])}</b></div>`).join('');
   hush();const metres=r.m+' '+plural(r.m,L('метр','metre'),L('метра','metres'),L('метров','metres'));
-  modal(r.won?L('Победа! 🎉','Victory! 🎉'):AV.fin==='bury'?L('❄️ Накрыла лавина! ','❄️ Buried by snow! ')+metres:run.fell?L('🕳️ Упал в пропасть! ','🕳️ Fell into the abyss! ')+metres:run.lives<=0?L('💥 Врезался! ','💥 Crash! ')+metres:run.back?L('⛰️ Не заехал! ','⛰️ Too steep! ')+metres:metres,`${table}${r.mult>1&&!r.free?`<div class="sum"><span>${L('Доход','Income')}</span><b>×${r.mult.toFixed(1)}</b></div>`:''}${r.free&&!r.gems?'':`<h3>${r.free?'':`🪙 +${r.coins}`}${r.gems?` &nbsp; 💎 +${r.gems}`:''}</h3>`}${r.notes.join('<br>')}${r.won?'':`<button class="again" id="again">🔁 ${L('Ещё раз','Again')}</button>`}`,()=>{toMenu();menuPopups()});
-  if($('again'))$('again').onclick=()=>{$('modal').classList.add('hide');onClose=null;sfx.gem();toMenu();toAim()};
+  modal(r.won?L('Победа! 🎉','Victory! 🎉'):AV.fin==='bury'?L('❄️ Накрыла лавина! ','❄️ Buried by snow! ')+metres:run.inCrev?L('🕳️ Провалился в трещину! ','🕳️ Fell into a crevasse! ')+metres:run.fell?L('🕳️ Упал в пропасть! ','🕳️ Fell into the abyss! ')+metres:run.lives<=0?L('💥 Врезался! ','💥 Crash! ')+metres:run.back?L('⛰️ Не заехал! ','⛰️ Too steep! ')+metres:metres,`${table}${r.mult>1&&!r.free?`<div class="sum"><span>${L('Доход','Income')}</span><b>×${r.mult.toFixed(1)}</b></div>`:''}${r.free&&!r.gems?'':`<h3>${r.free?'':`🪙 +${r.coins}`}${r.gems?` &nbsp; 💎 +${r.gems}`:''}</h3>`}${r.notes.join('<br>')}${r.won?'':`<button class="again" id="again">🔁 ${L('Ещё раз','Again')}</button>`}`,()=>{toMenu();menuPopups()});
+  if($('again'))$('again').onclick=()=>{$('modal').classList.add('hide');onClose=null;sfx.gem();toMenu();playGo()};
 }
 
 /* ---------- камера ---------- */
@@ -374,7 +397,7 @@ function camera(dt){
     camY=lerp(camY,u.y+6.9-camSlope*10+camAir*.1,damp(8,dt));
     camY=Math.max(camY,camFloor);
     lookY=lerp(lookY,u.y+camSlope*14+1.3-camAir*.22,damp(9,dt));
-    camForkStep(u,dt);wantP.set(camC(cs)+u.u*.72,camY+Math.sin(clock*47)*shakeT*.22,-cs);
+    camForkStep(u,dt);wantP.set(camC(cs)+u.u*.72,camY+Math.sin(clock*47)*(shakeT*.22+u.shiver*.045),-cs);
     wantL.set(camC(u.s+14)+u.u*.8,lookY,-(u.s+14));
     runBlend=Math.min(1,runBlend+dt*1.7);const b=smooth(runBlend);
     camPos.lerpVectors(aimFrom,wantP,b);camLook.lerpVectors(aimLook,wantL,b);
@@ -427,23 +450,25 @@ cv.addEventListener('pointerdown',e=>{
   if(st==='chest'){tapChest();return}
   if(drag||(st!=='aim'&&st!=='run'))return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,tu:targetU,sy:e.clientY,t:e.timeStamp};try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  brakeK=0;joy.classList.remove('stop');
   if(st==='run'){joy.classList.remove('hide');joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';knob.style.transform=''}
 });
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
   if(st==='aim'){power=clamp((e.clientY-drag.y)/(innerHeight*.26),0,1);pull.side=clamp((e.clientX-drag.x)/(innerWidth*.28),-1,1);powerUI()}
   if(st==='run'){targetU=clamp(drag.tu+(e.clientX-drag.x)/innerWidth*24,-BAL.half,BAL.half);
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y,l=Math.max(1,Math.hypot(dx,dy)/42);knob.style.transform=`translate(${dx/l}px,${dy/l}px)`;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;brakeK=clamp((dy-innerHeight*.05)/(innerHeight*.08),0,1);joy.classList.toggle('stop',brakeK>0);const l=Math.max(1,Math.hypot(dx,dy)/42);knob.style.transform=`translate(${dx/l}px,${dy/l}px)`;
     if(e.timeStamp-drag.t>220||e.clientY>drag.sy){drag.sy=e.clientY;drag.t=e.timeStamp}
     else if(drag.sy-e.clientY>Math.max(36,innerHeight*.055)){flip();drag.sy=e.clientY;drag.t=e.timeStamp}}
 });
 /* палец «потерялся» (звонок, шторка, сворачивание): рогатка возвращается, а не стреляет сама */
-function dropDrag(){drag=null;joy.classList.add('hide');if(st==='aim'){power=0;pull.side=0;powerUI()}}
-const up=e=>{if(!drag||e.pointerId!==drag.id)return;joy.classList.add('hide');
+function dropDrag(){drag=null;brakeK=0;joy.classList.add('hide');if(st==='aim'){power=0;pull.side=0;powerUI()}}
+const up=e=>{if(!drag||e.pointerId!==drag.id)return;brakeK=0;joy.classList.add('hide');
   if(st==='aim'){if(power>.12){launch()}else{power=0;pull.side=0;powerUI();$('hint').textContent=L('Потяни вниз и отпусти 👇','Pull down and release 👇')}}drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)dropDrag()});
 $('rocket').addEventListener('pointerdown',e=>{e.preventDefault();turbo()});
-addEventListener('keydown',e=>{if(st!=='run'||paused||!$('modal').classList.contains('hide'))return;if(e.key==='ArrowLeft')targetU=Math.max(-BAL.half,targetU-2);if(e.key==='ArrowRight')targetU=Math.min(BAL.half,targetU+2);if(e.key===' ')turbo();if(e.key==='ArrowUp')flip()});
-$('play').onclick=toAim;$('back').onclick=toMenu;$('chestBtn').onclick=openChest;$('questBtn').onclick=quests;$('heroBtn').onclick=shop;$('townBtn').onclick=village;$('mapBtn').onclick=chapters;$('mute').onclick=settings;
+addEventListener('keydown',e=>{if(st!=='run'||paused||!$('modal').classList.contains('hide'))return;if(e.key==='ArrowLeft')targetU=Math.max(-BAL.half,targetU-2);if(e.key==='ArrowRight')targetU=Math.min(BAL.half,targetU+2);if(e.key===' ')turbo();if(e.key==='ArrowUp')flip();if(e.key==='ArrowDown')brakeK=1});
+addEventListener('keyup',e=>{if(e.key==='ArrowDown')brakeK=0});
+$('play').onclick=playGo;$('back').onclick=toMenu;$('chestBtn').onclick=openChest;$('questBtn').onclick=quests;$('heroBtn').onclick=shop;$('townBtn').onclick=village;$('mapBtn').onclick=chapters;$('mute').onclick=settings;
 $('quit').onclick=()=>{if(st==='run')end()};
 
 /* ---------- цикл ---------- */
@@ -462,4 +487,4 @@ if(freshRules)modal(L('Безумные Сани: новая гора!','Crazy S
 if(!window.__test)requestAnimationFrame(loop);
 window.__game={flip,village,buildTown,renderUI,toMenu,step:update,S,render,toAim,openChest,tapChest,end,launch:(p,side=0)=>{power=p;pull.side=side;pull.x=side*SIDE;pull.z=p*pullLen();launch()},
   get state(){return st},hero:h=>{S.hero=h;S.board=h==='goat'?'bath':'tube';dressUp()},turbo,get run(){return run},get x(){return run?run.u:0},get s(){return run?run.s:0},
-  steer:x=>targetU=x,get draws(){return renderer.info.render.calls},get tris(){return renderer.info.render.triangles},get items(){return items},get track(){return TR},get ghost(){return ghost}};
+  steer:x=>targetU=x,brake:k=>brakeK=k,get draws(){return renderer.info.render.calls},get tris(){return renderer.info.render.triangles},get items(){return items},get track(){return TR},get ghost(){return ghost}};

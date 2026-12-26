@@ -34,11 +34,12 @@ const sfx={
   stone:()=>{tone(95,.24,'sine',.3,38);tone(1250,.05,'square',.05,600);shh('bandpass',2100,700,.08,.32);shh('lowpass',900,200,.3,.22,.04)},
   smash:()=>{shh('bandpass',1500,380,.34,.42);shh('highpass',3000,1800,.2,.1,.05);tone(170,.16,'sine',.2,60)},
   splash:()=>{shh('bandpass',700,2600,.18,.32);shh('lowpass',2600,500,.5,.24,.1);[0,.11,.19,.3].forEach((w,i)=>tone(260+i*70,.1,'sine',.12,520+i*90,.12+w))},
+  brake:()=>shh('bandpass',900+Math.random()*500,500,.16,.13),
   shield:()=>{tone(880,.5,'triangle',.11,870);tone(1320,.4,'sine',.07,1310,.02);tone(150,.12,'sine',.16,60)},
   alarm:()=>{for(let i=0;i<4;i++)tone(i%2?620:880,.17,'square',.07,i%2?600:860,i*.18)},
   bleat:()=>{for(let i=0;i<5;i++)tone(i%2?480:410,.09,'sawtooth',.06,0,i*.07)},
   eagle:()=>{tone(1900,.35,'sawtooth',.03,900);tone(1700,.3,'sawtooth',.02,800,.4)},
-  voice:()=>{if(S.hero==='goat'){for(let i=0;i<5;i++)tone(i%2?430:370,.09,'sawtooth',.07,0,i*.075)}else tone(520,.2,'triangle',.1,260)}};
+  voice:()=>{if(S.hero==='goat'){for(let i=0;i<5;i++)tone(i%2?430:370,.09,'sawtooth',.07,0,i*.075)}else if(S.hero==='bars'){tone(620,.16,'triangle',.1,900);tone(880,.3,'triangle',.09,430,.15)}else if(S.hero==='bear'){tone(130,.5,'sawtooth',.13,75);tone(98,.45,'square',.05,60,.05)}else tone(520,.2,'triangle',.1,260)}};
 const fanfare=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.1,0,i*.11));
 
 let wind=null,hiss=null,howl=null,beat=0,nextNote=0;

@@ -114,7 +114,7 @@ function avEnd(u,won){
   const hunted=AV.st==='look'||AV.st==='chase'; /* встал, а лавина уже идёт */
   avReset();if(u.fell){voidEnd(u);return}if(won||!TR.slide&&!chapOf(TR.level).lav||altAt(u.s,TR.level)<2700)return;
   const x=TR.C(u.s)+u.u;AV.fin=u.lives<=0||hunted?'bury':'sink';AV.t=0;AV.y=u.y;
-  if(AV.fin==='bury'){AV.s=u.s-78;legs.forEach(l=>l.f.material=mat(S.hero==='penguin'?0xffa51f:S.hero==='goat'?0x4a3a2c:0x17203a));say(L('Лавина… 😱','Avalanche… 😱'))}
+  if(AV.fin==='bury'){AV.s=u.s-78;legs.forEach(l=>l.f.material=mat(S.hero==='penguin'?0xffa51f:S.hero==='goat'?0x4a3a2c:S.hero==='bars'?0xe3e6ee:S.hero==='bear'?0x8c5a38:0x17203a));say(L('Лавина… 😱','Avalanche… 😱'))}
   rim.position.set(x,u.y-.15,-u.s);grave.position.set(x,u.y,-u.s);
 }
 function avFinish(dt){

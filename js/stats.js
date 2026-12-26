@@ -28,7 +28,7 @@ async function meSend(){
     await cupLogin();const uid=cupMe().uid;let first=false;
     if(q.uid!==uid){const d=await dbGet('users/'+uid);if(d){q.sec=Math.max(q.sec,d.sec);q.n=Math.max(q.n,d.n);q.uid=uid}else first=true}
     if(!S.me.ok||S.me!==q)return;
-    const fields={name:fStr(S.nick.v),sec:fInt(q.sec),n:fInt(q.n),ch:fInt(S.max),v:fStr(VNAME),p:fStr(mePlat())};
+    const fields={name:fStr(S.nick.v),sec:fInt(q.sec),n:fInt(q.n),ch:fInt(S.max),v:fStr(VNAME.slice(0,6)),p:fStr(mePlat())};
     await dbCommit([{update:{name:`${FDOC}/users/${uid}`,fields},updateMask:{fieldPaths:Object.keys(fields)},updateTransforms:first?[NOW_T('f'),NOW_T('t')]:[NOW_T('t')],currentDocument:{exists:!first}}]);
     q.uid=uid;meSent=Date.now();save();
   }catch(e){if(e.code===404)q.uid='';throw e}finally{meBusy=false}

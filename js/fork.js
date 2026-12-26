@@ -59,7 +59,7 @@ function voidStep(u,dt){
 /* камера остаётся на краю и смотрит вслед */
 function voidCamera(){const u=run;if(!u||!u.void||st!=='run')return;voidCam.y=Math.max(voidCam.y,TR.H(u.s)+7);voidLook.lerp(voidP,.09);camPos.copy(voidCam);camLook.copy(voidLook)}
 /* конец: торчит из сугроба лапами вверх, как после лавины */
-function voidEnd(u){AV.fin='void';AV.t=0;legs.forEach(l=>l.f.material=mat(S.hero==='penguin'?0xffa51f:S.hero==='goat'?0x4a3a2c:0x17203a));grave.position.set(TR.C(u.s)+u.u,u.y,-u.s);grave.visible=true;rider.visible=false}
+function voidEnd(u){AV.fin='void';AV.t=0;legs.forEach(l=>l.f.material=mat(S.hero==='penguin'?0xffa51f:S.hero==='goat'?0x4a3a2c:S.hero==='bars'?0xe3e6ee:S.hero==='bear'?0x8c5a38:0x17203a));grave.position.set(TR.C(u.s)+u.u,u.y,-u.s);grave.visible=true;rider.visible=false}
 
 /* ---------- указатель на скале между дорогами ---------- */
 function buildForkSign(){

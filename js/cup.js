@@ -18,7 +18,7 @@ const cupNew=()=>({nick:'',w:0,base:null,pend:{m:0,c:0,n:0},sent:null,dirty:fals
 if(!S.cup||!S.cup.pend)S.cup=cupNew();
 const cupClean=t=>String(t||'').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,12);
 const cupEsc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const HERO_ICON={penguin:'🐧',goat:'🐐',bip:'🤖'};
+const HERO_ICON={penguin:'🐧',goat:'🐐',bip:'🤖',bars:'🐆',bear:'🐻'};
 
 /* ---------- сеть ---------- */
 async function cupCall(url,body,form){
@@ -47,6 +47,9 @@ async function cupQuery(w,limit){
 }
 /* началась новая неделя: счёт с нуля, а за прошлую надо проверить приз (owe) */
 function cupRoll(){const q=S.cup,w=cupWeek();if(q.w===w)return w;if(q.w&&(q.base||q.sent||q.pend.n))q.owe=q.w;q.w=w;q.base=null;q.sent=null;q.pend={m:0,c:0,n:0};q.dirty=true;save();return w}
+/* герой в таблице, «!» — неделю после трудного Эльбруса у ника стоит 😈. Старые правила базы знают только трёх героев: тогда шлём похожего */
+let cupOldRules=false;
+const cupHero=()=>cupOldRules?(['penguin','goat','bip'].includes(S.hero)?S.hero:'penguin'):S.hero+(devilOn()?'!':'');
 /* отправить накопленное. Нет сети: очки ждут в телефоне и уйдут позже, но только до конца недели */
 function cupSync(){return cupBusy||(cupBusy=cupSend().then(()=>cupState='',e=>{cupState=e.code===403||e.code===429?'busy':'off'}).finally(()=>cupBusy=null))}
 async function cupSend(){
@@ -66,7 +69,8 @@ async function cupSend(){
   if(p.n>40){const k=40/p.n;p.m=Math.floor(p.m*k);p.c=Math.floor(p.c*k);p.n=40}
   const m=b.m+p.m,c=b.c+p.c,n=b.n+p.n,i=v=>({integerValue:String(v)}),nick=q.nick;
   q.sent={...p,to:p.n?n:1e9};q.base=null;save();
-  await cupCall(`${FS}${FDOC}:commit`,{writes:[{update:{name:path,fields:{name:{stringValue:nick},h:{stringValue:S.hero},m:i(m),c:i(c),s:i(m+c),n:i(n)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]});
+  const push=()=>cupCall(`${FS}${FDOC}:commit`,{writes:[{update:{name:path,fields:{name:{stringValue:nick},h:{stringValue:cupHero()},m:i(m),c:i(c),s:i(m+c),n:i(n)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]});
+  try{await push()}catch(e){if(e.code!==403||cupOldRules||['penguin','goat','bip'].includes(cupHero()))throw e;cupOldRules=true;await push()}
   q.base={m,c,n};cut(q.pend,p);q.sent=null;if(q.nick===nick)q.dirty=false;save();cupList=null;
 }
 /* монеты для турнира: свои цены, они не меняются, когда меняется баланс игры, иначе недели нельзя сравнить */
@@ -96,7 +100,7 @@ function cupGift(){
   modal(['🥇','🥈','🥉'][i]+' '+(i+1)+L(' место в турнире!',i?' place!':'st place!'),`<p>${L('Прошлая неделя: ','Last week: ')}<b>${s}</b> ${L('очков','points')}</p><h3>💎 +${g} &nbsp; 🪙 +${c}</h3>${i?'':`<p>${L('Твоё имя всю неделю будет на ленте у всех игроков!','Your name is on the ribbon for every player all week!')}</p>`}`,()=>menuPopups());
   fanfare();renderUI();return true;
 }
-const CUP_SAMPLE=[['Аркадий','goat',9840,11200],['Снежок','penguin',8120,9650],['Бип-2','bip',7300,8100],['Лавина','penguin',4100,4700],['Каспий','goat',2050,2300]].map(([name,h,m,c],i)=>({uid:'x'+i,name,h,m,c,s:m+c}));
+const CUP_SAMPLE=[['Аркадий','goat',9840,11200],['Снежок','bars!',8120,9650],['Бип-2','bip',7300,8100],['Лавина','penguin',4100,4700],['Каспий','goat',2050,2300]].map(([name,h,m,c],i)=>({uid:'x'+i,name,h,m,c,s:m+c}));
 const cupChamp=()=>cupDemo?CUP_SAMPLE[0].name:cupLive&&S.cup.win&&S.cup.win.w===cupWeek()-1&&S.cup.win.l[0]?S.cup.win.l[0].name:'';
 /* лента с именем победителя: бежит вверху меню и висит над трассой */
 function cupRibbon(fresh){
@@ -110,10 +114,10 @@ const cupBanner=()=>{const n=cupChamp();return n?'👑 '+n+' 👑':''};
 /* ---------- таблица ---------- */
 function cupLeft(){let s=Math.max(0,Math.floor(((cupWeek()+1)*WEEK_MS+WEEK_0-cupNow())/6e4));const d=Math.floor(s/1440),h=Math.floor(s%1440/60);return d?`${d} ${L('д','d')} ${h} ${L('ч','h')}`:`${h} ${L('ч','h')} ${s%60} ${L('мин','min')}`}
 function cupTable(l,me){
-  const row=(r,i)=>`<div class="cr ${r.uid===me?'me':''}"><i>${['🥇','🥈','🥉'][i]||(i<0?'·':i+1)}</i><div><b>${HERO_ICON[r.h]||'🐧'} ${cupEsc(r.name)}</b><small>${r.m} ${L('м','m')} + ${r.c} 🪙</small></div><b>${r.s}</b></div>`;
+  const row=(r,i)=>`<div class="cr ${r.uid===me?'me':''}"><i>${['🥇','🥈','🥉'][i]||(i<0?'·':i+1)}</i><div><b>${HERO_ICON[String(r.h).replace('!','')]||'🐧'} ${cupEsc(r.name)}${String(r.h).endsWith('!')?' 😈':''}</b><small>${r.m} ${L('м','m')} + ${r.c} 🪙</small></div><b>${r.s}</b></div>`;
   l=l.filter(r=>r.s>0||r.uid===me); /* кто вступил, но ещё не ездил, другим не показываем */
   let h=l.map(row).join('');const q=S.cup;
-  if(cupLive&&q.nick&&!l.some(r=>r.uid===me)&&q.w===cupWeek()){const b=q.base||{m:0,c:0},m=b.m+q.pend.m,c=b.c+q.pend.c;h+=row({uid:me,name:q.nick,h:S.hero,m,c,s:m+c},-1)}
+  if(cupLive&&q.nick&&!l.some(r=>r.uid===me)&&q.w===cupWeek()){const b=q.base||{m:0,c:0},m=b.m+q.pend.m,c=b.c+q.pend.c;h+=row({uid:me,name:q.nick,h:cupHero(),m,c,s:m+c},-1)}
   return h||`<p>${L('Пока никого. Проедь первым!','Nobody yet. Be the first!')}</p>`;
 }
 function cup(){
