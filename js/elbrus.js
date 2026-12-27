@@ -81,7 +81,6 @@ function elbLife(dt,rs){
     if(it.type==='ratrak'){if(it.hit){continue}if(st==='run'&&d<190&&d>-30)it.s-=(hardOn()?10:7.5)*dt;it.y=TR.H(it.s);it.g.position.set(TR.C(it.s)+it.u,it.y,-it.s);it.g.rotation.set(Math.atan(TR.slope(it.s)),-Math.atan(TR.dC(it.s)),0,'YXZ');
       if(st==='run'&&d<120&&!it.horn){it.horn=true;tone(330,.32,'sawtooth',.05,326);tone(415,.32,'sawtooth',.04,410);say(L('Ратрак! 🚜','Snowcat! 🚜'))}
       if(dt>0&&d<150&&Math.random()<.4)emit(TR.C(it.s)+it.u+R(-2.4,2.4),it.y+.3,-it.s+3.4,R(-3,3),R(1,3),R(0,3),R(.4,.9),R(.4,.8),0xffffff,6,1.2,.7)}
-    else if(it.type==='skim'&&!it.hit){if(st==='run'&&d<120)it.s+=12*dt;it.u=Math.sin(clock*1.1+it.base)*5.6;it.y=TR.H(it.s);const q=Math.cos(clock*1.1+it.base);it.g.position.set(TR.C(it.s)+it.u,it.y,-it.s);it.g.rotation.set(Math.atan(TR.slope(it.s))*.8,-q*.5,-q*.25,'YXZ')}
     else if(it.type==='gond'&&!it.hit){it.u=Math.sin(clock*.75+it.base)*8.5;it.y=TR.H(it.s);it.g.position.set(TR.C(it.s)+it.u,it.y+.25+Math.sin(clock*2+it.base)*.12,-it.s);it.g.children[0].rotation.z=-Math.cos(clock*.75+it.base)*.14;it.line.position.x=-it.u}
     else if(it.type==='vent'){if(dt>0&&d<150&&d>-14){const x=TR.C(it.s)+it.u,on=ventOn(it);if(on||Math.random()<.12)for(let i=0;i<(on?2:1);i++)emit(x+R(-.5,.5),it.y+.3,-it.s+R(-.5,.5),R(-1,1),on?R(9,17):R(1,3),R(-1,1),on?R(.7,1.3):.5,R(.5,.95),Math.random()<.3?0xffe0b0:0xffffff,on?6:0,2.2,.6)}}
     else if(it.type==='hych'){it.g.rotation.y+=dt*2.4;it.g.position.y=it.y+Math.sin(clock*4)*.16}

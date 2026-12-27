@@ -3,7 +3,7 @@
 /* канатка ходит между 3000 и 1900 м; side — с какой стороны, d — как далеко от трассы */
 const LIFT={side:-1,d:14.6,step:48,from:3000,to:1900,gap:26};
 const LIFT_AT=[[3000,1900],null,[3847,2350]];
-const liftAt=s=>{const a=altAt(s),r=LIFT_AT[chapOf(TR.level).mt];return !!r&&a<=r[0]&&a>=r[1]};
+const liftAt=s=>{const a=altAt(s),mt=chapOf(TR.level).mt,r=mt===1&&DUO.on&&!(TR.fork&&s<TR.fork.e+60)?LIFT_AT[0]:LIFT_AT[mt];return !!r&&a<=r[0]&&a>=r[1]};
 /* верх опоры: выше склона и выше ледяных ворот тоннеля */
 const liftTop=s=>TR.H(s)+Math.max(11,TR.wall(s,LIFT.side*LIFT.d)+8);
 const tmpA=new THREE.Vector3(),tmpB=new THREE.Vector3();
@@ -23,7 +23,7 @@ for(let i=0;i<18;i++){const q=i%2?1:-1,m=solid('chair'+(q>0?i%4===1?1:2:0),()=>m
 const skiers=[];
 for(let i=0;i<6;i++){const v=i%5,m=solid('skier'+v,()=>model('skier',null,v),true);m.visible=false;m.rotation.order='YXZ';scene.add(m);skiers.push({m,i,s:-999,y:0,vy:0,v:0,side:1,t:i*1.7,on:false})}
 /* на вершине никого, ниже 3600 м начинают попадаться люди; в ауле реже */
-const skiOk=s=>{const a=altAt(s);return chapOf(TR.level).mt!==1&&a<3600&&s<chapOf(TR.level).len*M-30};
+const skiOk=s=>{const a=altAt(s);if(chapOf(TR.level).mt===1&&(!DUO.on||TR.fork&&s<TR.fork.e+40||['gorge','scree','roofs'].includes(TR.kind(Math.max(0,s)))))return false;return a<3600&&s<chapOf(TR.level).len*M-30};
 function placeSkier(k,s){k.s=s;k.on=skiOk(s)&&(altAt(s)>1000||k.i%2===0);k.side=k.i%2?1:-1;k.v=R(15,23);k.vy=0;k.y=TR.H(Math.max(0,s));k.m.visible=k.on}
 function mountainReset(){skiers.forEach((k,i)=>placeSkier(k,70+i*46+R(0,16)))}
 /* в стороне от трассы: санки с ними не сталкиваются */

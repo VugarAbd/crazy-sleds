@@ -100,8 +100,10 @@ const rtNet={
 /* ---------- комната Claude: та же игра по приватной ссылке, на двух своих устройствах ---------- */
 let claudeRoom=null;
 const claudeUp=()=>claudeRoom||(claudeRoom=(async()=>{const r=window.claude&&claude.use?await Promise.race([claude.use('room'),duoWaitMs(9000)]):null;if(!r){claudeRoom=null;throw duoErr('off')}
-  for(let i=0;i<25&&!r.connected();i++)await duoWaitMs(200);if(!r.connected()){claudeRoom=null;throw duoErr('off')}return r})());
+  for(let i=0;i<25&&!r.connected();i++)await duoWaitMs(200);if(!r.connected()){claudeRoom=null;throw duoErr('off')}roomNet.top=r;return r})());
+const claudeLink=()=>!roomNet.top||roomNet.top.connected();
 const roomNet={
+  top:null,
   now:null,
   async open(code,side,pal){
     const top=await claudeUp(),r=await top.join('duo-'+code.toLowerCase()).catch(()=>{throw duoErr('off')});let old={},had=false,who='';

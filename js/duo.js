@@ -4,7 +4,7 @@
 const DUO_PTS=10, DUO_MAX=4, DUO_FAR=70, DUO_UPS=[['sling','🏹','Старт','Start'],['sled','🛷','Скорость','Speed'],['rocket','🚀','Турбо','Turbo'],['agi','🎯','Руль','Steering']];
 const DUO_HERO=['penguin','goat','bip','bars','bear'];
 if(!S.duo||typeof S.duo!=='object')S.duo={};
-{const d=S.duo;if(!d.up||DUO_UPS.reduce((a,[k])=>a+(d.up[k]|0),0)>DUO_PTS||DUO_UPS.some(([k])=>!(d.up[k]>=0&&d.up[k]<=DUO_MAX)))d.up={sling:2,sled:3,rocket:3,agi:2};if(!DUO_HERO.includes(d.hero))d.hero=S.hero;d.w=d.w|0;d.l=d.l|0;if(d.calls===undefined)d.calls=true}
+{const d=S.duo;if(!d.up||DUO_UPS.reduce((a,[k])=>a+(d.up[k]|0),0)>DUO_PTS||DUO_UPS.some(([k])=>!(d.up[k]>=0&&d.up[k]<=DUO_MAX)))d.up={sling:2,sled:3,rocket:3,agi:2};if(!DUO_HERO.includes(d.hero))d.hero=S.hero;d.w=d.w|0;d.l=d.l|0;if(d.run){d.run=0;d.l++;save()}if(d.calls===undefined)d.calls=true}
 let RM=null; /* комната: net, room, pal — что известно о друге */
 const duoIcon=h=>HERO_ICON[h]||'🐧', duoShut=()=>{$('modal').classList.add('hide');$('modal').classList.remove('must');onClose=null};
 const duoHTML=(t,h)=>{modal(t,`<div class="duo">${h}</div>`);$('modal').classList.add('must')};
@@ -63,7 +63,7 @@ async function duoMake(who,net=duoNet()){
   if(!await duoEnterRoom(net,pal=>net.make(pal))||!who)return;RM.who=who.n;duoRoom();const rm=RM;setTimeout(()=>{if(RM===rm&&!DUO.on&&RM.who&&!RM.pal.p){RM.who='';RM.note=L('Не отвечает. Отправь код или вызови другого.','No answer. Send the code or challenge someone else.');duoRoom()}},36000);
   net.call(who.id,RM.room.code,duoName()).catch(()=>{if(RM){RM.who='';RM.note=L('Вызов не дошёл. Отправь другу код.','The challenge did not go through. Send the code instead.');duoRoom()}})}
 const duoJoin=code=>{const net=duoNet();if(!net)return duoHome();return duoEnterRoom(net,pal=>net.join(code,pal))};
-function duoLeave(msg){duoTry++;if(RM){const r=RM.room;clearTimeout(RM.gone);r.set('p',JSON.stringify({n:duoName(),h:S.duo.hero,r:-1}));setTimeout(()=>r.leave(),DUO.on?900:350);RM=null} /* итог гонки должен успеть дойти до друга */if(DUO.on)duoRestore();if(msg===null){duoShut();duoLobby()}else duoHome(msg)}
+function duoLeave(msg){duoTry++;if(RM){const r=RM.room;clearTimeout(RM.gone);r.set('p',JSON.stringify({n:duoName(),h:S.duo.hero,r:-1}));setTimeout(()=>r.leave(),DUO.on?900:350);RM=null} /* итог гонки должен успеть дойти до друга */S.duo.run=0;if(DUO.on)duoRestore();if(msg===null){duoShut();duoLobby()}else duoHome(msg)}
 
 /* ---------- что рассказываем друг другу ---------- */
 const duoMe=()=>RM.room.set('p',JSON.stringify({n:duoName(),h:S.duo.hero,r:RM.ready?RM.round+1:0}));
@@ -83,7 +83,7 @@ function duoHear(k,v){
   if(k==='p'){if(o.r===-1){if(DUO.on)P.lost=P.left=performance.now();else duoGone();return}clearTimeout(RM.gone);if(P.p)RM.note='';P.left=0;const was=P.p;P.p={n:cupClean(o.n)||'?',h:DUO_HERO.includes(o.h)?o.h:'penguin',r:o.r|0};if(!was){sfx.gem();RM.who='';RM.note=''}if(!DUO.on)duoRoom();duoGoMaybe()}
   else if(k==='c'){if((o.v|0)<=RM.cfg.v)return;if(!DUO.on&&!RM.over&&RM.side==='b')RM.round=o.k|0;RM.cfg={v:o.v|0,mt:duoNum(o.mt,0,MOUNTS.length-1)|0,mode:o.mode==='all'?'all':'gate'};if(!DUO.on)duoRoom()}
   else if(k==='g'){if((o.k|0)===RM.round+1&&RM.side==='b')duoStart(o)}
-  else if(k==='f'){if(Array.isArray(o)&&(o[0]|0)===RM.round){P.f={time:duoNum(o[1],0,9999),flips:o[2]|0,hits:o[3]|0,crash:o[4]|0};duoPalDone()}}
+  else if(k==='f'){if(Array.isArray(o)&&(o[0]|0)===RM.round){P.f={time:duoNum(o[1],-1,9999),flips:o[2]|0,hits:o[3]|0,crash:o[4]|0};duoPalDone()}}
   else if(k==='e'&&Array.isArray(o))for(const e of o){if(!Array.isArray(e)||!(e[0]>RM.evIn))continue;RM.evIn=e[0];if(DUO.on)duoEvent(e[1],e.slice(2))}
 }
 /* друг ушёл: хозяин ждёт следующего, гость выходит */
@@ -124,11 +124,11 @@ const duoP=()=>run?DUO.base[DUO.i]+Math.max(0,Math.min(run.s/M,DUO.len[DUO.i])):
 const duoAt=p=>{let i=0;while(i<DUO.n-1&&p>=DUO.base[i+1])i++;return{i,s:(p-DUO.base[i])*M}};
 const duoLast=()=>DUO.i===DUO.n-1;
 function duoStart(g){
-  if(DUO.on)return;duoShut();RM.over=false;RM.round=g.k;RM.ready=false;RM.pal.f=null;RM.pal.q=[];RM.pal.off=undefined;RM.pal.lost=0;RM.pal.seen=0;
+  if(DUO.on)return;duoShut();RM.over=false;RM.round=g.k;RM.ready=false;RM.pal.f=null;RM.pal.q=[];RM.pal.off=undefined;RM.pal.lost=0;RM.pal.left=0;RM.pal.seen=0;RM.score=false;
   duoLobbyOff();hush();
   const m=MOUNTS[RM.cfg.mt],d=S.duo,keep={};for(const k of DUO_KEEP)keep[k]=S[k];
-  save();DUO.on=true;DUO.keep=keep;
-  Object.assign(DUO,{k:g.k,from:m.from,n:m.n,i:0,mode:RM.cfg.mode,t0:0,at:performance.now()+(g.at&&RM.net.now?clamp(g.at-RM.net.now(),2500,9000):6500),len:[],base:[],total:0,ammo:['snow'],trick:0,earn:[0,0],gate:false,hits:0,gotHit:0,crash:0,flips:0,done:null,out:false,balls:[],traps:[],inc:null,num:9,acc:0,splat:0,heart:false,roar:false,icon:null,said:0});
+  if(!RM.room.bot)d.run=1;save();DUO.on=true;DUO.keep=keep;
+  Object.assign(DUO,{k:g.k,from:m.from,n:m.n,i:0,mode:RM.cfg.mode,t0:0,at:performance.now()+(g.at&&RM.net.now?clamp(g.at-RM.net.now(),2500,9000):6500),len:[],base:[],total:0,ammo:['snow'],trick:0,earn:[0,0],gate:false,hits:0,gotHit:0,crash:0,flips:0,done:null,out:false,balls:[],traps:[],inc:null,num:9,acc:0,splat:0,heart:false,roar:false,icon:null,said:0,palOut:false,kicked:false,beat:0,off:0,cnt:0,quiet:0});
   for(let i=0;i<m.n;i++){DUO.base.push(DUO.total);DUO.len.push(chapOf(m.from+i).len);DUO.total+=DUO.len[i]}
   Object.assign(S,{level:m.from,max:CHAPTERS,done:Array.from({length:CHAPTERS},(_,i)=>i+1),ch:{},up:{sling:d.up.sling,sled:d.up.sled,income:0,rocket:Math.round(d.up.rocket*1.75)},part:{sling:0,sled:0,income:0,rocket:0},kit:null,best:0,got:0,took:[],ghost:null,showGhost:false,
     hero:d.hero,board:d.hero==='bip'?'tray':d.hero==='goat'?'bath':'tube',hx:{[d.hero]:{xp:0,lv:1,pts:0,add:{str:0,agi:d.up.agi*2,end:0,luck:0}}},mode:'easy',runs:g.k,quests:[],wq:[]});
@@ -259,11 +259,12 @@ function duoNext(u){
 function duoTick(dt){
   if(RM&&RM.room.bot)BOT.tick(dt);
   if(st==='aim'){ /* отсчёт общий для двоих */
+    if(RM.pal.left){S.duo.run=0;duoRestore();duoGone();return}
     const left=(DUO.at-performance.now())/1000,n=Math.ceil(left);if(RM.room.bot)BOT.aim(left);
     if((DUO.acc+=dt)>.11){DUO.acc=0;RM.room.set('s',[Math.round(performance.now()),0,(-pull.z).toFixed(1),pull.x.toFixed(1),0,0,0,0,0].join(','))} /* друг видит, как мы тянем */
     if(n!==DUO.num){DUO.num=n;$('duoBig').textContent=n>3?L('Приготовься!','Get ready!'):n>0?n:'';$('duoBig').classList.toggle('sm',n>3);if(n>0&&n<4)tone(440,.18,'square',.08)}
     if(left<=0){DUO.t0=DUO.at;if(power<.5){power=.5;pull.z=Math.max(pull.z,power*pullLen())}launch();drag=null;Object.assign(run,{hearts:2,wait:0,slow:0});livesUI();for(const id of['duoSnow','duoTrick'])$(id).classList.remove('hide');duoSnowUI();duoTrickUI();
-      $('duoBig').textContent=L('ПОЕХАЛИ!','GO!');$('duoBig').classList.add('sm');tone(880,.5,'square',.09);setTimeout(()=>$('duoBig').classList.add('hide'),700)}
+      $('duoBig').textContent=L('ПОЕХАЛИ!','GO!');$('duoBig').classList.add('sm');tone(880,.5,'square',.09);setTimeout(()=>$('duoBig').classList.add('hide'),700);if(RM.pal.f){duoPalDone();return}}
   }
   duoPalMove(dt);
   const u=run;if(!u||!DUO.t0)return;
@@ -333,6 +334,17 @@ function duoRival(){
   h.position.y=p.h==='goat'?.5:.15;rivalIn=h;rivalSpin=new THREE.Group();const low=new THREE.Group();rivalSpin.position.y=.8;low.position.y=-.8;low.add(b,h);rivalSpin.add(low);rival.add(rivalSpin);
   const c=document.createElement('canvas');c.width=320;c.height=72;const x=c.getContext('2d');let k=44;do{x.font=`900 ${k--}px sans-serif`}while(x.measureText(p.n).width>280);const w=x.measureText(p.n).width+36;x.fillStyle='#c0392bdd';x.beginPath();x.roundRect?x.roundRect(160-w/2,6,w,60,30):x.rect(160-w/2,6,w,60);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(p.n,160,38);
   if(rivalTag){rivalTag.material.map.dispose();rivalTag.material.dispose()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;rivalTag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,fog:false,depthTest:false}));rivalTag.scale.set(5.2,1.17,1);rivalTag.position.y=3.6;rival.add(rivalTag);rival.visible=false}
+/* КТО ВЫШЕЛ, ТОТ ПРОИГРАЛ. Сам вышел — сразу; пропала связь, свернул или закрыл игру — ждём 15 секунд.
+   Если связи нет у нас самих, отсчёт идёт для нас, а не для друга. true — гонка только что закончилась */
+const DUO_WAIT=15;
+function duoAway(quiet){
+  const P=RM.pal,now=Date.now(),gap=(now-(DUO.beat||now))/1000;DUO.beat=now;if(DUO.done&&(P.f||DUO.palOut))return false;
+  const up=RM.net===rtNet?RT.ready:claudeLink();if(up)DUO.off=0;else DUO.off=DUO.off||now;const mine=DUO.off?(now-DUO.off)/1000:0;
+  if(!DUO.done&&(gap>DUO_WAIT||mine>DUO_WAIT)){duoFinish(9999);DUO.kicked=true;duoOver();return true}
+  if(P.f)return false;
+  if(P.left||!mine&&quiet>DUO_WAIT){DUO.palOut=true;if(DUO.done)duoResult();else{duoFinish(-1);duoOver()}return true}
+  const left=Math.ceil(DUO_WAIT-Math.max(mine,quiet));if(!DUO.done&&Math.max(mine,quiet)>3&&left!==DUO.cnt){DUO.cnt=left;duoTip(mine>3?'📵 '+L('У тебя нет связи… ','You are offline… ')+left:'📵 '+L('Ждём друга… ','Waiting for your friend… ')+left,1300)}
+  return false}
 /* между точками, которые прислал друг, двигаем его плавно: показываем с задержкой 0,2 с */
 function duoPalNow(){
   const P=RM&&RM.pal,q=P&&P.q;if(!q||!q.length)return null;const t=performance.now()-P.off-200;let b=q.length-1;while(b>0&&q[b-1].t>t)b--;
@@ -345,7 +357,7 @@ function duoPalMove(dt){
   if(st==='aim'){const z=p?clamp(-p.s,0,6):0,x=p?clamp(p.u,-2,2):0;rival.visible=true;rival.position.set(DUO_X+x,0,z);rival.rotation.set(0,Math.atan2(x,z+3)*.9,0);rivalSpin.rotation.set(0,0,0);rivalTag.scale.set(5.2,1.17,1);rope2(x,.8+z);duoPalPose(false,false);return}
   if(sling2.visible)rope2(0,p&&p.s<0?.8-p.s:-.5);
   const quiet=DUO.t0?(performance.now()-Math.max(P.seen||0,DUO.t0))/1000:0;DUO.quiet=quiet;
-  if((quiet>15||P.left)&&!P.f&&!DUO.palOut){DUO.palOut=true;duoTip(L('Друг пропал. Доезжай, победа твоя!','Your friend is gone. Reach the finish and win!'),3500)}
+  if(DUO.t0&&!RM.room.bot&&duoAway(quiet))return;
   if(!p||p.i!==DUO.i||P.f&&P.f.time<9000&&!RM.room.bot&&quiet>2){rival.visible=false;return}
   const T=TR.fork&&p.way&&TR.both?TR.both[p.way===1?'L':'R']:TR,s=Math.max(-6,p.s),d=s-(run?run.s:0);
   rival.visible=d>-26&&d<250&&p.w!==2&&!(p.w&&Math.floor(clock*8)%2);if(!rival.visible)return;
@@ -359,22 +371,22 @@ function duoBar(){
   b.querySelector('b').textContent=!DUO.t0?RM.pal.p.n:DUO.palOut?L('друг вышел','friend left'):DUO.quiet>3&&!RM.pal.f?L('у друга нет связи…','friend is offline…'):RM.pal.f?RM.pal.f.time<9000?RM.pal.p.n+' 🏁':RM.pal.p.n+' 🏳️':d>=0?`▲ ${L('впереди на','ahead by')} ${d} ${L('м','m')}`:`▼ ${L('позади на','behind by')} ${-d} ${L('м','m')}`;b.classList.toggle('low',d<0)}
 
 /* ---------- финиш ---------- */
-function duoFinish(time){DUO.done={time:time||duoTime(),flips:DUO.flips,hits:DUO.hits,crash:DUO.crash};RM.room.set('f',JSON.stringify([DUO.k,+DUO.done.time.toFixed(2),DUO.done.flips,DUO.done.hits,DUO.done.crash]));if(DUO.inc)duoG.remove(DUO.inc.m);DUO.inc=null;duoRing.visible=false}
-function duoPalDone(){if(!DUO.on)return;const f=RM.pal.f;if(!DUO.done)duoTip(f.time<9000?'🏁 '+RM.pal.p.n+L(' уже на финише! Доезжай!',' has finished! Keep going!'):'🏳️ '+RM.pal.p.n+L(' сдался! Доезжай до победы',' gave up! Ride to victory'),3000);if(RM.over)duoResult()}
+function duoFinish(time){if(DUO.done)return;DUO.done={time:time||duoTime(),flips:DUO.flips,hits:DUO.hits,crash:DUO.crash};RM.room.set('f',JSON.stringify([DUO.k,+DUO.done.time.toFixed(2),DUO.done.flips,DUO.done.hits,DUO.done.crash]));if(DUO.inc)duoG.remove(DUO.inc.m);DUO.inc=null;duoRing.visible=false}
+function duoPalDone(){if(!DUO.on)return;const f=RM.pal.f;if(!run)return;if(!DUO.done){if(f.time<0){duoFinish(9999);DUO.kicked=true;duoOver();return}if(f.time>=9000){if(!DUO.t0)return;duoFinish(-1);duoOver();return}duoTip('🏁 '+RM.pal.p.n+L(' уже на финише! Доезжай!',' has finished! Keep going!'),3000)}if(RM.over)duoResult()}
 function duoGiveUp(){if(!DUO.on||RM.over)return;if(st==='aim'){return}
   if(!$('modal').classList.contains('hide'))return;ask('🏳️ '+L('Сдаёшься?','Give up?'),`<p>${L('Гонка идёт, друг едет дальше!','The race is on, your friend keeps riding!')}</p>`,[L('Нет, еду!','No, riding!'),L('Да','Yes')],a=>{if(!a||!DUO.on||DUO.done)return;duoFinish(9999);duoOver()})}
-function duoOver(){st='end';finishT=0;run.wait=0;RM.over=true;run.turbo=0;for(const id of['rocket','speed','prog','quit','joy','airbox','lives','duoSnow','duoTrick'])$(id).classList.add('hide');$('hint').textContent='';duoResult()}
-const duoClock=t=>t>=9000?'—':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+function duoOver(){avReset();st='end';finishT=0;run.wait=0;run.void=0;rider.position.set(TR.C(run.s)+run.u,TR.H(run.s),-run.s);RM.over=true;run.turbo=0;for(const id of['rocket','speed','prog','quit','joy','airbox','lives','duoSnow','duoTrick'])$(id).classList.add('hide');$('hint').textContent='';duoResult()}
+const duoClock=t=>t>=9000||t<0?'—':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 function duoResult(){
-  const a=DUO.done,f=RM.pal.f,out=DUO.palOut&&!f,known=!!f||out||a.time>=9000,win=a.time<9000&&(!f||a.time<=f.time),me=duoName(),he=RM.pal.p.n;
-  if(known&&!RM.score){RM.score=true;const d=S.duo;if(!RM.room.bot){win?d.w++:d.l++}RM.pick=win?(RM.side==='a'?'b':'a'):RM.side;if(RM.room.bot)RM.pick='a';if(win){fanfare();confetti(rider.position.x,rider.position.y,rider.position.z-3,0)}else sfx.voice()}
+  const a=DUO.done,f=RM.pal.f,out=DUO.palOut&&!f,known=!!f||out||a.time>=9000||a.time<0,win=a.time<9000&&(!f||a.time<=f.time),me=duoName(),he=RM.pal.p.n;
+  if(known&&!RM.score){RM.score=true;const d=S.duo;if(!RM.room.bot){win?d.w++:d.l++;d.run=0}RM.pick=win?(RM.side==='a'?'b':'a'):RM.side;if(RM.room.bot)RM.pick='a';if(win){fanfare();confetti(rider.position.x,rider.position.y,rider.position.z-3,0)}else sfx.voice()}
   const row=(n,x,y)=>`<div class="rs"><b>${x}</b><span>${n}</span><b>${y}</b></div>`,v=(k)=>f?f[k]:'…';
-  duoHTML(known?win?'🏆 '+L('ПОБЕДА!','YOU WIN!'):'😅 '+L('Победил ','Winner: ')+cupEsc(he):'🏁 '+L('Ты на финише!','You finished!'),`<div class="vs">${`<div class="pl ${known&&win?'ok':''}"><b>${duoIcon(S.duo.hero)}</b><span>${cupEsc(me)}</span></div><i>VS</i><div class="pl ${known&&!win?'ok':''}"><b>${duoIcon(RM.pal.p.h)}</b><span>${cupEsc(he)}</span></div>`}</div>
+  duoHTML(DUO.kicked?'📵 '+L('Ты вышел из гонки','You left the race'):known?win?'🏆 '+L('ПОБЕДА!','YOU WIN!'):'😅 '+L('Победил ','Winner: ')+cupEsc(he):'🏁 '+L('Ты на финише!','You finished!'),`<div class="vs">${`<div class="pl ${known&&win?'ok':''}"><b>${duoIcon(S.duo.hero)}</b><span>${cupEsc(me)}</span></div><i>VS</i><div class="pl ${known&&!win?'ok':''}"><b>${duoIcon(RM.pal.p.h)}</b><span>${cupEsc(he)}</span></div>`}</div>
     ${row('⏱️ '+L('время','time'),duoClock(a.time),f?duoClock(f.time):out?L('вышел','left'):'…')}${row('🤸 '+L('сальто','flips'),a.flips,v('flips'))}${row('🎯 '+L('попаданий','hits'),a.hits,v('hits'))}${row('💥 '+L('падений','crashes'),a.crash,v('crash'))}
-    ${known?RM.room.bot?`<p>${win?L('🐐 «Это всё из-за капусты!»','🐐 “It was the cabbage!”'):L('🐐 «МЕ-Е-Е! Учись, пока я жив!»','🐐 “BAA! Watch and learn!”')}</p>`:`<p>${win?L('Гору для реванша выбирает друг.','Your friend picks the mountain for the rematch.'):L('Гору для реванша выбираешь ты!','You pick the mountain for the rematch!')}</p>`:`<p>${a.time<9000?L('Друг ещё едет…','Your friend is still riding…'):''}</p>`}
-    ${known||a.time>=9000?`<button class="big" id="oAg">🔁 ${L('Реванш','Rematch')}</button>`:''}<button class="out" id="oOut">${L('Выйти в меню','To the menu')}</button>`);
+    ${known?RM.room.bot?`<p>${win?L('🐐 «Это всё из-за капусты!»','🐐 “It was the cabbage!”'):L('🐐 «МЕ-Е-Е! Учись, пока я жив!»','🐐 “BAA! Watch and learn!”')}</p>`:DUO.kicked?`<p>${L('Игру свернули или пропала связь больше чем на 15 секунд. Поражение.','The game was closed or offline for over 15 seconds. This counts as a loss.')}</p>`:DUO.palOut?`<p>${L('Друг вышел из гонки. Победа твоя!','Your friend left the race. The win is yours!')}</p>`:f&&f.time>=9000&&win?`<p>${L('Друг сдался!','Your friend gave up!')}</p>`:`<p>${win?L('Гору для реванша выбирает друг.','Your friend picks the mountain for the rematch.'):L('Гору для реванша выбираешь ты!','You pick the mountain for the rematch!')}</p>`:`<p>${a.time<9000?L('Друг ещё едет…','Your friend is still riding…'):''}</p>`}
+    ${known&&!out&&!DUO.kicked?`<button class="big" id="oAg">🔁 ${L('Реванш','Rematch')}</button>`:''}<button class="out" id="oOut">${L('Выйти в меню','To the menu')}</button>`);
   duoClick('oAg',()=>{const lost=!RM.room.bot&&(DUO.palOut||RM.pal.left||RM.pal.lost);duoRestore();RM.over=false;RM.score=false;DUO.palOut=false;if(lost){duoGone();return}duoRoom()});
-  duoClick('oOut',()=>{RM.over=false;duoLeave(null)});
+  duoClick('oOut',()=>{if(RM)RM.over=false;duoLeave(null)});
 }
 $('duoSnow').addEventListener('pointerdown',e=>{e.preventDefault();duoThrow()});
 addEventListener('keydown',e=>{if(DUO.on&&(e.key==='x'||e.key==='ч'))duoThrow()});

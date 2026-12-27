@@ -168,6 +168,7 @@ function popRun(upTo){
     const rnd=mulberry(TR.seed+Math.round(s)*31),r=rnd(),u=(rnd()-.5)*14;
     const D=hardness(),hard=Math.min(1,.55+s/1800)*D,post=n=>add((altAt(s)<3000?OBST:OBST_TOP)[n*3|0],s,u);
     if(chickN<KIDS&&k!=='bridge'&&s>=goalDist()*M*KID_AT[chickN]){const i=chickN++;if(!kidTaken(i)){add('ice',s+5.5,(rnd()-.5)*10,0,{ki:i});continue}}
+    if(extItem(s,k))continue;
     if(theme().mt===2&&elbItem(s,k,seg))continue;
     if(k==='bridge'){coinLine(s,Math.sin(s*.11)*2.6,5,2.2,.3)}
     else if(TR.segAt(s+12).type==='bridge'){coinLine(s,0,3,2.6,.4)} /* перед мостом без препятствий */
@@ -264,7 +265,7 @@ function life(dt,rs,rv){
     else if(it.type==='sheep'){it.t=(it.t||0)+dt;it.g.position.x+=it.fx*dt;it.g.position.y=it.y+Math.max(0,8*it.t-12*it.t*it.t);it.g.rotation.x=Math.min(1.4,it.t*6)*(it.t<.7?1:Math.max(0,1-(it.t-.7)*4))}
     else if(it.type==='dog')it.g.position.y=it.y+Math.abs(Math.sin(clock*9))*.35;
   }
-  forkLife(dt,rs);elbLife(dt,rs);
+  forkLife(dt,rs);elbLife(dt,rs);extLife(dt,rs,rv);
   for(const it of items)if(it.type==='stone'&&!it.hit&&!it.ledge){ /* камень скачет поперёк склона со скалы на скалу */
     it.u=((it.base+clock*it.spd)%40+40)%40-20;const j=Math.abs(Math.sin(clock*3.1+it.base));it.y=TR.H(it.s)+Math.max(0,TR.wall(it.s,it.u))+j*(Math.abs(it.u)>9?2:.7);
     it.g.position.set(TR.C(it.s)+it.u,it.y+.9,-it.s);it.g.children[0].rotation.z-=dt*it.spd*.8}
@@ -324,7 +325,7 @@ function buildBanners(){
 function resetTrack(){
   items.forEach(i=>scene.remove(i.g));items=[];
   TR=makeTrack(S.level);if(window.afPrep)afPrep(TR);clearGround();clearPools();skyReset();
-  forkReset();elbReset();decS=-92;itemS=50;ramps=[];chickN=0;featI=0;fanI=0;fans.forEach(f=>f.m.visible=false);
+  forkReset();elbReset();extReset();decS=-92;itemS=50;ramps=[];chickN=0;featI=0;fanI=0;fans.forEach(f=>f.m.visible=false);
   findGemSpots();findZigs();shapeGround(TR,0,true);decorate(240);populate(240);buildFinish();buildBanners();buildTown();placeCable(150);if(window.afBuild)afBuild();weatherPlan();mountainReset();cable.g.visible=!theme().mt;if(window.bzBuild)bzBuild();elbFar();
   balloons.forEach((b,i)=>placeBalloon(b,60+i*80));
   for(const[d,s]of[[-7.6,9],[7.8,13],[-9,20],[9.4,24]])spawnFan(s,d);
