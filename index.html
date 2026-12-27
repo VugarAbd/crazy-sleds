@@ -35,6 +35,7 @@
     <button id="heroBtn" class="tile">🎭<small id="heroLv"></small></button>
     <button id="mapBtn" class="tile">🗺️<small data-en="chapters">главы</small></button>
     <button id="townBtn" class="tile">🏘️<small id="townN">🐣 0</small></button>
+    <button id="duoBtn" class="tile">⚔️<small data-en="duel">вдвоём</small></button>
   </div>
   <div class="side">
     <button id="chestBtn" class="tile">🎁<small id="chestT"></small></button>
@@ -47,12 +48,15 @@
 </div>
 <div id="hud" class="screen hide">
   <div id="dist"><span>0 м</span><small></small></div>
-  <div id="lives" class="hide" aria-label="Жизни"><i>❤️</i><em id="shield" class="hide">🛡️</em></div>
+  <div id="lives" class="hide" aria-label="Жизни"><i>❤️</i><i id="life2" class="hide">❤️</i><em id="shield" class="hide">🛡️</em></div>
   <div id="airbox" class="hide"><span data-en="Air">Полёт</span>: +<b>0</b> 🪙</div>
   <div id="hint"></div>
   <div id="prog" aria-label="Прогресс до финиша"><span>🏁</span><div id="rail"><i id="pfill"></i><s id="pbest" data-en="RECORD">РЕКОРД</s><s id="pghost" class="hide">👻</s><b id="ppct">0%</b></div></div>
   <div id="speed"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle id="arc" cx="50" cy="50" r="42"/></svg><b>0</b><small data-en="km/h">км/ч</small></div>
   <button id="rocket">🚀<b>×1</b><span><i></i></span></button>
+  <div id="duoBar" class="hide"><u></u><i class="h"></i><i class="m"></i><b></b></div>
+  <button id="duoSnow" class="hide">❄️<b></b><small></small></button>
+  <div id="duoTrick" class="hide">🤸<span><i></i><i></i><i></i><i></i></span></div>
   <button id="quit" aria-label="Закончить заезд">↻</button>
   <div id="joy" class="hide"><i></i></div>
   <button id="back" data-en="Back">Назад</button>
@@ -60,6 +64,9 @@
 <div id="power" class="hide"><small data-en="POWER">СИЛА</small><div><i></i></div><b>0%</b></div>
 <div id="reward" class="hide"><div id="rewardText"></div><button id="rewardOk" data-en="Collect">Забрать</button></div>
 <div id="white"></div>
+<div id="duoSplat"></div>
+<div id="duoFade"><b></b></div>
+<div id="duoBig" class="hide"></div>
 <div id="lav" class="hide">❄️ <span data-en="Avalanche">Лавина</span>: <b>0</b><u><i></i></u></div>
 <div id="fps" class="hide"></div>
 <div id="bubble" class="hide"></div>
@@ -88,6 +95,9 @@
 <script src="js/fork.js"></script>
 <script src="js/elbrus.js"></script>
 <script src="js/main.js"></script>
+<script src="js/duonet.js"></script>
+<script src="js/duobot.js"></script>
+<script src="js/duo.js"></script>
 <script src="js/story.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/app.js"></script>

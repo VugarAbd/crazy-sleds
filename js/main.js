@@ -28,7 +28,7 @@ function animate(dt){
   squash.scale.set(1+k,1-k,1+k);
   if(a.mouth){a.mouth.scale.set(crash?1.3:air?.55:1,crash?1:air?3.4:1,1);a.mouth.rotation.z=crash?Math.sin(t*30)*.3:0}
   if(a.cape)a.cape.forEach((g,i)=>g.rotation.x=-(run?.42:.08)-Math.sin(t*(run?13:3)-i)*(run?.16:.05));
-  squash.visible=!(st==='run'&&run.safe>0&&run.lives>0&&Math.floor(run.safe*12)%2===0);
+  squash.visible=!(st==='run'&&run.wait>0)&&!(st==='run'&&run.safe>0&&run.lives>0&&Math.floor(run.safe*12)%2===0);
   for(const f of jets.children)if(f.name==='flame'){f.visible=!!fast;if(fast){const q=.85+Math.random()*.35;f.scale.set(f.userData.w*q,f.userData.w*q,f.userData.l*(.8+Math.random()*.45))}}
 }
 
@@ -118,7 +118,7 @@ function toMenu(){
 }
 function toAim(){show('aim');altUI(0);$('hint').textContent=L('Потяни вниз и отпусти 👇','Pull down and release 👇');powerUI()}
 /* крупно высота над морем, мелко сколько проехал */
-const altUI=m=>{$('dist').firstElementChild.textContent=Math.max(0,theme().top0-m)+L(' м',' m');$('dist').lastElementChild.textContent=L('проехал ','rode ')+m+L(' м',' m')};
+const altUI=m=>{$('dist').firstElementChild.textContent=Math.max(0,theme().top0-m)+L(' м',' m');$('dist').lastElementChild.textContent=DUO.on?L('глава ','chapter ')+theme().no:L('проехал ','rode ')+m+L(' м',' m')};
 function powerUI(){$('power').querySelector('b').textContent=Math.round(power*100)+'%';$('power').querySelector('i').style.height=power*100+'%';$('power').classList.toggle('max',power>=.95)}
 function launch(){
   const perfect=power>=.95,z=clamp(pull.z,power*pullLen()*.6,power*pullLen()),side=-pull.side*Math.min(1,power*1.6);
@@ -134,8 +134,9 @@ function launch(){
 function turboUI(){const u=run,b=$('rocket');b.querySelector('b').textContent='×'+u.charges;b.classList.toggle('off',!u.charges&&u.turbo<=0);
   b.querySelector('i').style.width=(u.turbo>0?u.turbo/turboTime():u.charges?1:0)*100+'%'}
 function turbo(){const u=run;if(st!=='run'||u.turbo>0||!u.charges||u.won)return;u.charges--;u.turbo=turboTime();shakeT=.35;sfx.launch();say(L('ТУРБО! 🚀','TURBO! 🚀'))}
-function flip(){const u=run;if(st!=='run'||!u.air||u.spin>=Math.PI*6||(!u.spin&&airLeft(u)<.45))return; /* на мелкой кочке свайп не наказывает */u.spin+=Math.PI*2;sfx.jump()}
+function flip(){const u=run;if(st!=='run'||!u.air||u.spin>=Math.PI*(DUO.on?8:6)||(!u.spin&&airLeft(u)<.45))return; /* на мелкой кочке свайп не наказывает */u.spin+=Math.PI*2;sfx.jump()}
 function progressUI(){
+  if(DUO.on){duoBar();return}
   const u=run,goal=goalDist(),m=Math.max(0,u.s/M),p=clamp(m/goal,0,1);
   $('pfill').style.height=p*100+'%';$('ppct').style.bottom=p*100+'%';$('ppct').textContent=Math.floor(p*100)+'%';
   const best=clamp(S.best/goal,0,1);$('pbest').style.bottom=best*100+'%';$('pbest').classList.toggle('hide',!S.best||S.best>=goal);
@@ -143,8 +144,9 @@ function progressUI(){
 }
 
 /* ---------- жизни ---------- */
-function livesUI(){const b=$('lives');[...b.querySelectorAll('i')].forEach((h,i)=>h.classList.toggle('lost',i>=run.lives));b.classList.remove('shake');void b.offsetWidth;if(run.lives<maxLives())b.classList.add('shake');$('shield').classList.toggle('hide',!run.shield)}
+function livesUI(){const b=$('lives'),n=DUO.on?run.hearts??2:run.lives;$('life2').classList.toggle('hide',!DUO.on);[...b.querySelectorAll('i')].forEach((h,i)=>h.classList.toggle('lost',i>=n));b.classList.remove('shake');void b.offsetWidth;if(n<maxLives())b.classList.add('shake');$('shield').classList.toggle('hide',!run.shield)}
 function loseLife(u){
+  if(DUO.on){duoHit(u);return}
   u.lives=0;u.combo=0;livesUI();u.dead=.6;u.tumble=1.4;u.turbo=0;sfx.fall();say(L('Ой-ой! 💥','Uh-oh! 💥'));
 }
 
@@ -170,7 +172,7 @@ function leave(u,b){
   else{takeoff(u,TR.slope(u.s)*u.v+2+Math.min(u.v,45)*.035);land=.5;sfx.crunch();powder(TR.C(u.s)+u.u,it.y+.8,-it.s,16,7,5,u.v*.55,1)}
 }
 function physics(dt){
-  const u=run;if(u.void){voidStep(u,dt);return}
+  const u=run;if(DUO.on&&duoStep(u,dt))return;if(u.void){voidStep(u,dt);return}
   if(u.roll>0){rollStep(u,dt);if(u.roll>0||st!=='run')return}
   u.t+=dt;
   const seg=TR.segAt(Math.max(0,u.s)),kind=seg.type;
@@ -179,13 +181,13 @@ function physics(dt){
   if(u.turbo>0){u.turbo-=dt;u.v=Math.max(u.v,Math.min(u.v+BAL.turboAcc*dt,44+S.up.rocket*.8+(AV.st==='chase'?17:0)))}
   if(!u.air){
     /* чем дальше от вершины, тем тяжелее снег: любой заезд когда-нибудь заканчивается */
-    const far=(BAL.far+lvl('sled')*BAL.farSled+lvl('sling')*BAL.farSling)*rangeK();
+    const far=DUO.on?2300+lvl('sled')*250:(BAL.far+lvl('sled')*BAL.farSled+lvl('sling')*BAL.farSling)*rangeK();
     const rub=BAL.rub*(1+(Math.max(0,u.s)/far)**2)*(1-bl('rink')*.03)*glide()*(kind==='ice'||kind==='lake'?.4:kind==='slide'||kind==='dip'||kind==='hill'?.55:kind==='dive'?.8:1); /* на крутом спуске санки несёт */
     const k=TR.slope(u.s);/* хорошие санки легче берут подъёмы */
     const P=pace()**2;u.v+=(-k*BAL.slopeG*P*(k>0?uphill()*(u.fed?.72:1)/(1+lvl('sled')*.03):1)-rub*P-u.v*u.v*BAL.drag)*dt;
     if(WX.face&&!u.won&&u.turbo<=0&&u.v>15)u.v=Math.max(15,u.v-WX.face*(3+u.v*.09)*windHold()*dt); /* ветер в лицо тормозит, но сам не останавливает; турбо пробивает */
     rideFeel(u,dt,kind);
-    u.v=clamp(u.v,0,75);
+    u.v=clamp(u.v,0,75);if(DUO.on)duoSpeed(u,kind);
     /* отрыв от земли, когда гора уходит из-под санок */
     if(u.v>6&&!u.on&&kind!=='dive'&&kind!=='bend'){ /* перед поворотом и в нём санки держатся за дорогу */
       if(kind==='kick'||kind==='cliff'){if(TR.slope(u.s)<-.12)takeoff(u,-.34*u.v+hopFor(u.v)*hopK())} /* большой прыжок с обрыва */
@@ -236,7 +238,8 @@ function physics(dt){
   progressUI();turboUI();
   if(u.air&&u.jumpT>.45)u.airShow=1.3;else u.airShow=Math.max(0,u.airShow-dt);
   $('airbox').classList.toggle('hide',u.airShow<=0||isReplay());if(u.airShow>0)$('airbox').querySelector('b').textContent=Math.round((u.airSum+(u.air?u.jumpT:0))*BAL.payAir);
-  if(!u.won&&u.lives>0&&m>=goalDist()){u.won=true;u.turbo=0;fanfare();say(L('🏁 ФИНИШ!','🏁 FINISH!'));confetti(x,u.y,z-6,u.v*.8);$('rocket').classList.remove('nudge');$('hint').textContent=''}
+  if(DUO.on&&!u.won&&m>=goalDist()&&duoNext(u))return;
+  if(!u.won&&u.lives>0&&m>=goalDist()){if(DUO.on)duoFinish();u.won=true;u.turbo=0;fanfare();say(L('🏁 ФИНИШ!','🏁 FINISH!'));confetti(x,u.y,z-6,u.v*.8);$('rocket').classList.remove('nudge');$('hint').textContent=''}
   /* за финишем санки плавно тормозят, и уровень окончен */
   if(u.won){u.brake+=dt;if(!u.air){u.v*=Math.pow(.22,dt);if(u.v<14||u.brake>2.5){end();return}}}
   if(u.crash>0)u.crash-=dt;
@@ -281,7 +284,7 @@ function touchDown(u,gy){
   if(u.jumpT>.2){land=clamp(impact/20,.35,1);powder(x,u.y,z+1,big?30:10,big?12:5,big?6:3,u.v*.45,big?1.05:.8);if(!big)sfx.crunch();if(big){sfx.land();shakeT=clamp(impact/70,.1,.4)}}
   if(big){u.airSum+=u.jumpT;if(S.hero==='bars'&&err<=1)u.v+=1.5}
   if(err>1){u.v*=.6;u.crash=1;u.tumble=1;sfx.fall();say()}
-  else if(n>0){u.flips+=n;u.v+=1.5*n;say(L('САЛЬТО x','FLIP x')+n+'! 🤸');sfx.gem()}
+  else if(n>0){u.flips+=n;if(DUO.on)duoFlips(n);u.v+=1.5*n;say(L('САЛЬТО x','FLIP x')+n+'! 🤸');sfx.gem()}
   else if(u.jumpT>1.6){u.v+=2;say(L('Чистая посадка! ✨','Clean landing! ✨'))}
   u.jumpT=0;u.flip=err>1?0:u.flip-n*Math.PI*2;u.spin=0;$('hint').textContent='';
 }
@@ -327,6 +330,7 @@ function collide(u,dt){
   }
 }
 function end(){
+  if(DUO.on){duoDown(run);return}
   const u=run,m=Math.max(0,Math.floor(Math.max(u.s,u.peak)/M)),won=u.lives>0&&m>=goalDist(),top=kmh(u.top);st='finish';finishT=0;drag=null;u.turbo=0;u.crash=u.lives<=0?99:0;u.air=false;u.safe=0;
   u.y=TR.H(u.s)+(u.on?u.on.h:0);rider.position.y=u.y;tilt.rotation.x=Math.atan(TR.slope(u.s));spin.rotation.set(0,0,0);avEnd(u,won);
   /* новые метры дороже, знакомые почти бесплатны */
@@ -385,7 +389,7 @@ function camera(dt){
   const tall=cam.aspect<1;let f=tall?66:50,roll=0,k=camSnap?1:damp(7,dt);camSnap=false;
   speedK=0;
   if(st==='menu'){wantP.set(Math.sin(clock*.4)*.6,3.7,-8.3);wantL.set(0,.35,0);camPos.lerp(wantP,k);camLook.lerp(wantL,k)}
-  else if(st==='aim'){wantP.set(0,6+power*2.2,12+power*2.6);wantL.set(0,-.5,-10);camPos.lerp(wantP,k);camLook.lerp(wantL,k);f+=power*5}
+  else if(st==='aim'){wantP.set(0,6+power*2.2,12+power*2.6);wantL.set(0,-.5,-10);if(DUO.on){wantP.set(3.2,8+power*1.5,19.5+power*1.5);wantL.set(3.2,-1,-9)}camPos.lerp(wantP,k);camLook.lerp(wantL,k);f+=power*5}
   else if(st==='run'){
     /* камера держится за героем; все поправки на рельеф сглажены, поэтому в прыжке кадр не дёргается */
     const u=run,air=clamp(u.y-TR.H(u.s),0,30);
@@ -426,6 +430,7 @@ function update(dt){
   else if(st==='chest')chestStep(dt);
   const s=run?run.s:-rider.position.z;
   if(st!=='chest'){life(dt,s,run?run.v:0);shapeGround(TR,s)}
+  if(DUO.on)duoTick(dt);
   animate(dt);wearStep(dt);palTick();partStep(dt);fountainStep(fCoins,dt);fountainStep(fGems,dt);camera(dt);
   /* солнце, тень, снежинки, горы вдали следуют за героем */
   const chest=st==='chest',fx=chest?0:rider.position.x,fy=chest?CY:rider.position.y,fz=chest?0:rider.position.z;
@@ -461,15 +466,16 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
     else if(drag.sy-e.clientY>Math.max(36,innerHeight*.055)){flip();drag.sy=e.clientY;drag.t=e.timeStamp}}
 });
 /* палец «потерялся» (звонок, шторка, сворачивание): рогатка возвращается, а не стреляет сама */
-function dropDrag(){drag=null;brakeK=0;joy.classList.add('hide');if(st==='aim'){power=0;pull.side=0;powerUI()}}
+function dropDrag(){drag=null;brakeK=0;joy.classList.add('hide');if(st==='aim'&&!DUO.on){power=0;pull.side=0;powerUI()}}
 const up=e=>{if(!drag||e.pointerId!==drag.id)return;brakeK=0;joy.classList.add('hide');
+  if(st==='aim'&&DUO.on){drag=null;return}
   if(st==='aim'){if(power>.12){launch()}else{power=0;pull.side=0;powerUI();$('hint').textContent=L('Потяни вниз и отпусти 👇','Pull down and release 👇')}}drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)dropDrag()});
 $('rocket').addEventListener('pointerdown',e=>{e.preventDefault();turbo()});
 addEventListener('keydown',e=>{if(st!=='run'||paused||!$('modal').classList.contains('hide'))return;if(e.key==='ArrowLeft')targetU=Math.max(-BAL.half,targetU-2);if(e.key==='ArrowRight')targetU=Math.min(BAL.half,targetU+2);if(e.key===' ')turbo();if(e.key==='ArrowUp')flip();if(e.key==='ArrowDown')brakeK=1});
 addEventListener('keyup',e=>{if(e.key==='ArrowDown')brakeK=0});
 $('play').onclick=playGo;$('back').onclick=toMenu;$('chestBtn').onclick=openChest;$('questBtn').onclick=quests;$('heroBtn').onclick=shop;$('townBtn').onclick=village;$('mapBtn').onclick=chapters;$('mute').onclick=settings;
-$('quit').onclick=()=>{if(st==='run')end()};
+$('quit').onclick=()=>{if(DUO.on)duoGiveUp();else if(st==='run')end()};
 
 /* ---------- цикл ---------- */
 let last=0,frames=0,since=0;
@@ -481,7 +487,7 @@ function loop(t){
     if(S.quality==='auto'&&f<45&&!document.hidden&&t>8000){if(autoRatio>1.5)autoRatio=Math.max(1.5,autoRatio-.25);else if(autoShadow)autoShadow=false;else autoRatio=Math.max(1.25,autoRatio-.25);quality()}}
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
   update(paused?0:dt);render(paused?0:dt);requestAnimationFrame(loop)}
-document.addEventListener('visibilitychange',()=>{dropDrag();if(document.hidden&&st==='run'){paused=true;modal(L('Пауза','Paused'),L('Нажми ОК и лети дальше','Press OK and keep going'),()=>paused=false)}if(ac){document.hidden?ac.suspend():ac.resume()}});
+document.addEventListener('visibilitychange',()=>{dropDrag();if(document.hidden&&st==='run'&&!DUO.on){paused=true;modal(L('Пауза','Paused'),L('Нажми ОК и лети дальше','Press OK and keep going'),()=>paused=false)}if(ac){document.hidden?ac.suspend():ac.resume()}});
 quality();applyLang();update(.016);
 if(freshRules)modal(L('Безумные Сани: новая гора!','Crazy Sleds: a new mountain!'),L(`<p>Едем с вершины Шахдага: <b>4243 м</b> вниз до аула, <b>5 глав</b>.<br>Наверху круто, снег и ветер, внизу лес, лыжники и дома.</p><p>Герой теперь растёт сам и не сбрасывается: очки трать в 🎭.<br>Пройденную главу можно открыть снова в 🗺️.</p><p>Монеты, алмазы, герои и деревня на месте.</p>`,`<p>Ride down from the top of Shahdag: <b>4243 m</b> to the village, <b>5 chapters</b>.<br>Steep, snowy and windy at the top; forest, skiers and houses below.</p><p>Your hero now grows for good: spend points in 🎭.<br>Replay any passed chapter in 🗺️.</p><p>Coins, gems, heroes and the village are kept.</p>`));
 if(!window.__test)requestAnimationFrame(loop);

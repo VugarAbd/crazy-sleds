@@ -1,7 +1,7 @@
 'use strict';
 /* Всё, что расширяется без переписывания игры: миры, прокачка, деревня, задания, магазин и баланс. */
-const VER='28'; /* номер выпуска для автообновления: только целое и каждый раз больше */
-const VNAME='24.1.3'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
+const VER='29'; /* номер выпуска для автообновления: только целое и каждый раз больше */
+const VNAME='24.1.4'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
 const KEY='penguin-fly-v1', CHEST_MS=60*60*1000, TEA_MS=5*60*1000;
 const M=2; // мировых единиц в одном метре
 
@@ -98,7 +98,9 @@ const fresh=()=>({coins:0,gems:0,level:1,up:{sling:0,sled:0,income:0,rocket:0},p
   ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,kit:null,mode:'',hdone:[],token:[],devil:0,elb0:-1,qver:'',brk:0,mts:MOUNTS.length,rules:0}); /* mts — о скольких горах игроку уже рассказали */
 /* поле испорчено (не тот тип) — берём начальное, чтобы игра всегда открывалась */
 const S=(()=>{const f=fresh(),o=load(),kind=v=>Array.isArray(v)?'list':typeof v;if(!o||kind(o)!=='object')return f;for(const k in f)if(k in o&&f[k]!==null&&(o[k]===null||kind(o[k])!==kind(f[k])))delete o[k];const r=Object.assign(f,o);if(!('mts' in o)&&r.runs)r.mts=1;return r})();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* режим «Вдвоём» (duo.js). Пока едет гонка, в S лежат временные навыки, поэтому ничего не сохраняем */
+const DUO={on:false};
+function save(){if(DUO.on)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* новые правила уровней: старое сохранение начинает с 1-го уровня, монеты уходят в копилку деревни, копия старого остаётся */
 let freshRules=false;
 if(S.rules<2){
@@ -211,7 +213,7 @@ const heroCost=(id=S.hero)=>2+Math.floor(Math.max(0,heroX(id).buy||0)/3);
 const canHero=k=>stat(k)<STAT_MAX&&(heroX().pts>0||S.gems>=heroCost());
 function heroUp(k){const h=heroX();if(h.pts>0)h.pts--;else{S.gems-=heroCost();h.buy=(h.buy||0)+1;h.lv++}h.add[k]++}
 const push=()=>1+stat('str')*.006, uphill=()=>1/(1+stat('end')*.025);
-const grip=()=>(1+stat('agi')*.03)*(S.hero==='goat'?1.12:1), windHold=()=>1-Math.min(.7,stat('agi')*.05), maxLives=()=>LIVES;
+const grip=()=>(1+stat('agi')*.03)*(S.hero==='goat'?1.12:1), windHold=()=>1-Math.min(.7,stat('agi')*.05), maxLives=()=>DUO.on?2:LIVES;
 /* у каждого героя свой маленький плюс. Щит Бипа спасает жизнь, но скорость падает втрое */
 const hopK=()=>S.hero==='bars'?1.2:1, carveK=()=>S.hero==='goat'||S.hero==='bars'?.5:1;
 const glide=()=>S.hero==='penguin'?.94:1, SHIELD_KEEP=.33, SHIELD_TIME=1.6;

@@ -73,11 +73,11 @@ function avPuff(front,v,dt,n,clear){AV.k+=n*dt;while(AV.k>=1){AV.k--;const s=fro
 const white=$('white'),lavUI=$('lav');
 /* edge — снег по краям экрана, full — белая вспышка */
 function avScreen(edge,full){white.style.opacity=Math.max(edge,full);white.classList.toggle('full',full>edge)}
-function avReset(){Object.assign(AV,{st:'',t:0,k:0,slow:1,done:false,rum:0,fin:''});avMesh.count=0;avScreen(0,0);lavUI.classList.add('hide');grave.visible=false;rim.visible=false;rider.visible=true}
+function avReset(){Object.assign(AV,{fake:null,st:'',t:0,k:0,slow:1,done:false,rum:0,fin:''});avMesh.count=0;avScreen(0,0);lavUI.classList.add('hide');grave.visible=false;rim.visible=false;rider.visible=true}
 function avRumble(dt,vol){if((AV.rum-=dt)<0){AV.rum=.32;shh('lowpass',260,70,.55,.3*vol,0,.7);tone(46,.4,'sine',.2*vol,34)}}
 /* каждый кадр заезда; вернёт, во сколько раз замедлить время */
 function avTick(dt){
-  const u=run,sl=TR.slide;if(!sl||!u)return 1;AV.t+=dt;
+  if(AV.fake&&!AV.st)AV.fake=null;const u=run,sl=AV.fake||TR.slide;if(!sl||!u)return 1;AV.t+=dt;
   if(!AV.st&&!AV.done&&u.s>sl.s0+4&&u.s<sl.s1-120&&!u.won&&u.lives>0&&!u.air&&u.v>13){
     Object.assign(AV,{st:'look',t:0,s:u.s-96,done:true,ref:Math.max(26,u.v),ran:false});u.charges++;turboUI();$('rocket').classList.add('nudge');
     $('hint').textContent=L('🚨 ЛАВИНА! Жми 🚀 и уезжай!','🚨 AVALANCHE! Hit 🚀!');sfx.alarm();if(navigator.vibrate)navigator.vibrate([90,60,90])}

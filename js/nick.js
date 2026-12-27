@@ -32,7 +32,7 @@ async function nickTake(v){
 function nickSet(v,ok){
   const q=S.nick,c=S.cup;Object.assign(q,{v,ok,why:'',off:false});
   if(c.nick||c.re){if(c.nick!==v)c.dirty=true;c.nick=v;c.re=false}
-  save();if(cupLive){if(c.nick)cupSync();meSend().catch(()=>{})}
+  save();if(window.duoRename)duoRename();if(cupLive){if(c.nick)cupSync();meSend().catch(()=>{})}
 }
 const nickNeed=()=>(!S.nick.v||!!S.nick.why)&&(!window.__test||!!window.__nick);
 /* окно выбора. back — куда вернуться по «Отмене»; без него отменить нельзя */
