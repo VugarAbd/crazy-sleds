@@ -21,7 +21,7 @@ function mishaMake(){
   if(mishaH)return;mishaH=makeHero('bear');mishaH.position.y=.16;mishaH.rotation.y=.9;const b=new THREE.Group();hp(b,'box',0xe2412f,0,.08,0,.66,.12,2.7);hp(b,'box',0xffd23f,0,.15,0,.3,.04,1.6,0,0,0,false);hp(b,'box',0xe2412f,0,.16,-1.42,.62,.12,.4,.5);hp(b,'box',0xe2412f,0,.16,1.42,.62,.12,.4,-.5);
   const low=new THREE.Group();low.position.y=-.9;low.add(b,mishaH);mishaS.position.y=.9;mishaS.add(low);mishaG.traverse(o=>{if(o.isMesh&&o.material!==ink)o.castShadow=true})}
 /* Мишу никто не выбрал: ни я, ни друг */
-const mishaFree=()=>S.hero!=='bear'&&!(DUO.on&&RM&&RM.pal.p&&RM.pal.p.h==='bear');
+const mishaFree=()=>S.hero!=='bear'&&!(DUO.on&&RM&&(RM.party?ptPals():[RM.pal]).some(P=>P.p&&P.p.h==='bear'));
 const EXT_NO=['bridge','gorge','tunnel','cave','dive','bend','ledge','fork','out','roofs','cliff','kick','road','hill','dip'];
 function extReset(){
   EXT.b=null;EXT.spots=[];mishaG.visible=mishaD.visible=false;if(!extOn())return;

@@ -4,7 +4,7 @@
 const onElb=()=>theme().mt===2;
 /* ---------- режим ---------- */
 function modePick(go){
-  ask(L('Как поедем?','How do we ride?'),`<p style="text-align:left"><b>🙂 ${L('Обычный','Normal')}</b><br>${L('Как на других горах.','Like the other mountains.')}</p><p style="text-align:left"><b>😈 ${L('Трудный','Hard')}</b><br>${L('Опасностей вдвое больше, метель, три подъёма. Монет вдвое меньше, на трассе 1 💎 вместо 2.<br>Пройди так все 5 глав: жетон Эльбруса навсегда и 😈 у ника на неделю!','Twice the danger, blizzards, three climbs. Half the coins, 1 💎 on the track instead of 2.<br>Finish all 5 chapters this way: an Elbrus token forever and 😈 by your name for a week!')}</p>`,
+  ask(L('Как поедем?','How do we ride?'),`<p style="text-align:left"><b>🙂 ${L('Обычный','Normal')}</b><br>${L('Как на других горах.','Like the other mountains.')}</p><p style="text-align:left"><b>😈 ${L('Трудный','Hard')}</b><br>${L('Опасностей вдвое больше, метель, четыре подъёма, а сальто дают турбо. Монет вдвое меньше, на трассе 1 💎 вместо 2.<br>Пройди так все 5 глав: жетон Эльбруса навсегда и 😈 у ника на неделю!','Twice the danger, blizzards, four climbs, and flips earn turbos. Half the coins, 1 💎 on the track instead of 2.<br>Finish all 5 chapters this way: an Elbrus token forever and 😈 by your name for a week!')}</p>`,
     ['🙂<br><small>'+L('Обычный','Normal')+'</small>','😈<br><small>'+L('Трудный','Hard')+'</small>'],a=>{setMode(a?'hard':'easy');if(go)go()});
 }
 /* режим меняет дорогу, поэтому рекорды и призраки горы начинаются заново */
@@ -21,11 +21,21 @@ function modeUI(){const b=$('mode');b.classList.toggle('hide',!onElb());if(!onEl
 $('mode').onclick=()=>{sfx.coin();modePick()};
 const playGo=()=>onElb()&&!S.mode?modePick(toAim):toAim();
 
+/* ---------- трудный режим: турбо за сальто (до двух за главу) и одно на дороге ---------- */
+const HARD={t:0,left:0,spot:null};
+function hardUI(){const b=$('duoTrick');b.classList.toggle('off',!HARD.left);b.querySelector('b').textContent='🚀×'+HARD.left;b.querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',i<HARD.t))}
+function hardPay(){if(HARD.t>=4&&HARD.left>0&&run.charges<2){HARD.t=0;HARD.left--;run.charges++;turboUI();fanfare();duoTip('🚀 '+L('Заработал турбо!','Turbo earned!'))}hardUI()}
+function hardFlips(n){if(!hardOn()||run.won)return;if(HARD.left>0)HARD.t=Math.min(4,HARD.t+(n>=3?4:n));hardPay()}
+/* турбо на дороге: место ищем вместе с трассой, чтобы рядом не было преград */
+function hardField(){HARD.spot=null;if(DUO.on||!window.duoReady)return;duoWipe();if(!hardOn())return;const g=goalDist()*M;TR.need(g);const s=duoSpot(g*.46);if(!s)return;const u=TR.seed%2?4:-4,m=duoPic('turbo');duoG.add(m);m.position.set(TR.C(s)+u,TR.H(s)+2.1,-s);HARD.spot={s,u,m}}
+function hardRide(){if(DUO.on)return;$('duoTrick').classList.toggle('hide',!hardOn());if(!hardOn())return;HARD.t=0;HARD.left=2;if(HARD.spot)HARD.spot.m.visible=true;hardUI()}
+function hardStep(u){if(DUO.on||!hardOn())return;if(HARD.t>=4&&u.charges<2)hardPay();const q=HARD.spot;if(!q||!q.m.visible)return;q.m.rotation.y+=.04;if(Math.abs(u.s-q.s)<Math.max(1.6,u.v/50)&&Math.abs(u.u-q.u)<2.4&&u.y-TR.H(q.s)<4.5){q.m.visible=false;if(u.charges<2){u.charges++;turboUI()}else u.v+=8;say('🚀 '+L('Турбо!','Turbo!'));sfx.gem()}}
+
 /* ---------- что стоит на дороге ---------- */
 const ELB={rat:0,ratTill:0,lane:0,erupt:null,storm:null,hy:null,rum:0,st:[]};
 function elbReset(){
   const g=goalDist()*M,t=theme();Object.assign(ELB,{rat:150,ratTill:0,erupt:t.erupt?[g-330,g-44]:null,storm:t.metel?[g-430,g-60]:null,hy:null,seen:{}});
-  elbScene.clear();ELB.st=[];ELB.tail=null;metel.visible=false;elbMist(0);if(!onElb())return;TR.need(g);
+  elbScene.clear();ELB.st=[];ELB.tail=null;metel.visible=false;elbMist(0);hardField();if(!onElb())return;TR.need(g);
   /* печка с хычинами: перед последним подъёмом */
   if(t.stove&&TR.hills.length){const h=TR.hills[TR.hills.length-1];ELB.hy=h.s0-92}
   const at=(d,s,y=0)=>[TR.C(s)+d,TR.H(s)+TR.wall(s,d)+y,-s],put3=(k,d,s,ry=0,y=0,q=1)=>{const m=solid('elb-'+k,()=>model(k,t,0),true);m.position.set(...at(d,s,y));m.rotation.y=ry;m.scale.setScalar(q);elbScene.add(m);return m};

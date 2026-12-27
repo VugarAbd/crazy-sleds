@@ -1,8 +1,9 @@
 'use strict';
 /* Всё, что расширяется без переписывания игры: миры, прокачка, деревня, задания, магазин и баланс. */
-const VER='30'; /* номер выпуска для автообновления: только целое и каждый раз больше */
-const VNAME='24.1.5'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
+const VER='34'; /* номер выпуска для автообновления: только целое и каждый раз больше */
+const VNAME='24.1.9'; /* что видит игрок. Маленькие правки: 23.2, 23.3; большое: 24 */
 const KEY='penguin-fly-v1', CHEST_MS=60*60*1000, TEA_MS=5*60*1000;
+const appApi=window.AppNative&&AppNative.api?AppNative.api():0; /* что умеет APK: 3 = ссылки, поделиться, уведомления (APK 1.3) */
 const M=2; // мировых единиц в одном метре
 
 /* язык: L(рус, англ) для надписей в коде, tr(рус) для списков ниже. Новый язык = ещё один словарь */
@@ -13,7 +14,7 @@ const tr=s=>S.lang==='en'&&EN[s]||s;
 /* МОНЕТЫ ЗА ЗАЕЗД. Собранное на трассе платим сполна (payC за монету). Приз за сам заезд небольшой:
    новые метры (дальше своего рекорда) — payNew, уже знакомые — payOld, дешевле.
    Внизу навыки дороже, поэтому метр там стоит чуть больше (payUp за главу). near — доля от очков «впритирку» */
-const BAL={payC:3,payNew:.2,payOld:.06,payUp:.12,payJump:3,payFlip:4,payAir:2,payTop:.1,payNear:.15,payFlock:6,payKid:15,g:19,slopeG:22,rub:3.6,drag:.0011,far:480,farSled:250,farSling:105,turboAcc:22,stop:4,half:9};
+const BAL={payC:3,payNew:.2,payOld:.06,payUp:.12,payJump:3,payFlip:4,payAir:2,payTop:.1,deepK:1.6,deepPay:.67,payNear:.15,payFlock:6,payKid:15,g:19,slopeG:22,rub:3.6,drag:.0011,far:480,farSled:250,farSling:105,turboAcc:22,stop:4,half:9};
 const RAMP={len:6,h:1.5,gap:170}; /* трамплин: длина, высота, самое малое расстояние между двумя */
 const HERO_SCALE=.8, LIVES=1, TRACK=6;
 const MAX_UP=4, MAX_NITRO=7, KIDS=4, BIP_NEED=12; /* ступеней на навык за уровень; птенцов на главу (каждый один раз, всего 20); птенцов до Бипа */
@@ -36,13 +37,13 @@ const WORLDS=[
   {name:'Дома-ступеньки',icon:'🏚️',hills:[.3,.7],len:896,mult:1.4,zig:true,hard:1.6,lit:true,top:'#3c3178',sky:0xf6ab80,snow:0xfff8f2,rock:0xa8754f,rock2:0x875a3c,pine:0x477f55,leaf:0xe0ab42,groove:0xada2d4,hemi:0xf3e0e8,under:0x8a7ca8,sun:0xffd0a0,peak:0x9a6a94,cap:0xffe6d6,orb:0xffcf6a,grass:0xb39a4c},
   /* Эльбрус. saddle — седловина между вершинами, rat — ратраки, fogs — туман, vents — пар, erupt — извержение перед финишем, gond — низкие кабинки, ski — лыжники на дороге,
      metel — Метель летит впереди и роняет лёд, stove — печка с хычинами. hillsH и multH — для трудного режима */
-  {name:'Две вершины',icon:'🏔️',saddle:true,hills:[.42,.78],hillsH:[.36,.6,.82],len:880,mult:1.4,multH:1.66,hard:1.5,lit:false,top:'#1f4fae',sky:0xcfe3f7,snow:0xffffff,rock:0x5c6784,rock2:0x46506c,pine:0x2f8f86,leaf:0x9adf8a,groove:0x6fa3e0,hemi:0xe6f1ff,under:0x6f8fca,sun:0xfff6e0,peak:0x7f9fd0,cap:0xffffff,orb:0xfffbe0,grass:0x8fb58a},
-  {name:'Ледник с трещинами',icon:'🕳️',hills:[.34,.74],hillsH:[.28,.54,.8],len:900,mult:1.08,multH:1.18,hard:1.5,lit:false,top:'#1b6d92',sky:0xbfe9ee,snow:0xf2fcff,rock:0x4f7288,rock2:0x3b5a70,pine:0x25707a,leaf:0x8fdccb,groove:0x55b4d2,hemi:0xdaf5ff,under:0x4f8fa8,sun:0xf4fffb,peak:0x5b93b0,cap:0xf0fdff,orb:0xf4ffff,grass:0x6fa58a},
-  {name:'Туман и ратраки',icon:'🚜',rat:true,fogs:true,ski:true,hills:[.3,.7],hillsH:[.26,.5,.78],len:890,mult:0.98,multH:1.42,hard:1.5,lit:true,top:'#8494ae',sky:0xdde5ee,snow:0xf7faff,rock:0x757c8e,rock2:0x5c6375,pine:0x3d7a68,leaf:0xa9b87a,groove:0xa9b9d2,hemi:0xeaf0f8,under:0x8a98b0,sun:0xfff2dc,peak:0x9aa8c0,cap:0xf4f8fd,orb:0xfff6dc,grass:0x8fa57a},
-  {name:'Вулкан просыпается',icon:'🌋',vents:true,erupt:true,gond:true,hills:[.3,.68],hillsH:[.24,.46,.7],len:900,mult:0.88,multH:1.33,hard:1.55,lit:true,top:'#4a2f5e',sky:0xf2b394,snow:0xfff3ec,rock:0x5e4a52,rock2:0x473841,pine:0x4a7a58,leaf:0xd0a04a,groove:0xb99cc0,hemi:0xffe6da,under:0x8a6a90,sun:0xffc08a,peak:0x7d5a78,cap:0xffe4d6,orb:0xff9a5a,grass:0xa58a52},
-  {name:'Аул и Метель',icon:'🌪️',metel:true,stove:true,gond:true,ski:true,hills:[.32,.7],hillsH:[.24,.48,.72],len:910,mult:0.96,multH:1.66,hard:1.6,lit:true,top:'#2c3f86',sky:0xb9c8ec,snow:0xf6f9ff,rock:0x857f92,rock2:0x6a6478,pine:0x2f8060,leaf:0xb9c052,groove:0x8fa6dc,hemi:0xe2eaff,under:0x7888b8,sun:0xffeecb,peak:0x7f8cba,cap:0xf4f8ff,orb:0xfff3c4,grass:0x7fa552}];
-/* ГОРЫ по порядку. n — сколько глав, их длины в сумме дают высоту peak. Новая гора = запись здесь + её главы в WORLDS + участки в terrain.js */
-const MOUNTS=[{id:'shah',peak:4243,n:5,name:['Шахдаг','Shahdag']},{id:'bazar',peak:4466,n:5,name:['Базардюзю','Bazarduzu']},{id:'elbrus',peak:5642,n:5,name:['Эльбрус','Elbrus']}];
+  {name:'Две вершины',icon:'🏔️',saddle:true,hills:[.36,.6,.84],hillsH:[.32,.5,.68,.86],len:1120,mult:2.5,multH:2.46,hard:1.5,lit:false,top:'#1f4fae',sky:0xcfe3f7,snow:0xffffff,rock:0x5c6784,rock2:0x46506c,pine:0x2f8f86,leaf:0x9adf8a,groove:0x6fa3e0,hemi:0xe6f1ff,under:0x6f8fca,sun:0xfff6e0,peak:0x7f9fd0,cap:0xffffff,orb:0xfffbe0,grass:0x8fb58a},
+  {name:'Ледник с трещинами',icon:'🕳️',hills:[.27,.54,.82],hillsH:[.22,.42,.63,.84],len:1130,mult:1.95,multH:1.7,hard:1.5,lit:false,top:'#1b6d92',sky:0xbfe9ee,snow:0xf2fcff,rock:0x4f7288,rock2:0x3b5a70,pine:0x25707a,leaf:0x8fdccb,groove:0x55b4d2,hemi:0xdaf5ff,under:0x4f8fa8,sun:0xf4fffb,peak:0x5b93b0,cap:0xf0fdff,orb:0xf4ffff,grass:0x6fa58a},
+  {name:'Туман и ратраки',icon:'🚜',rat:true,fogs:true,ski:true,hills:[.25,.52,.8],hillsH:[.21,.41,.62,.83],len:1130,mult:2,multH:2.4,hard:1.5,lit:true,top:'#8494ae',sky:0xdde5ee,snow:0xf7faff,rock:0x757c8e,rock2:0x5c6375,pine:0x3d7a68,leaf:0xa9b87a,groove:0xa9b9d2,hemi:0xeaf0f8,under:0x8a98b0,sun:0xfff2dc,peak:0x9aa8c0,cap:0xf4f8fd,orb:0xfff6dc,grass:0x8fa57a},
+  {name:'Вулкан просыпается',icon:'🌋',vents:true,erupt:true,gond:true,hills:[.24,.48,.73],hillsH:[.19,.37,.55,.73],len:1130,mult:1.72,multH:1.8,hard:1.55,lit:true,top:'#4a2f5e',sky:0xf2b394,snow:0xfff3ec,rock:0x5e4a52,rock2:0x473841,pine:0x4a7a58,leaf:0xd0a04a,groove:0xb99cc0,hemi:0xffe6da,under:0x8a6a90,sun:0xffc08a,peak:0x7d5a78,cap:0xffe4d6,orb:0xff9a5a,grass:0xa58a52},
+  {name:'Аул и Метель',icon:'🌪️',metel:true,stove:true,gond:true,ski:true,hills:[.25,.5,.74],hillsH:[.2,.38,.56,.74],len:1132,mult:2.5,multH:2.8,hard:1.6,lit:true,top:'#2c3f86',sky:0xb9c8ec,snow:0xf6f9ff,rock:0x857f92,rock2:0x6a6478,pine:0x2f8060,leaf:0xb9c052,groove:0x8fa6dc,hemi:0xe2eaff,under:0x7888b8,sun:0xffeecb,peak:0x7f8cba,cap:0xf4f8ff,orb:0xfff3c4,grass:0x7fa552}];
+/* ГОРЫ по порядку. deep — 10 уровней навыка, каждая глава открывает ещё два, без прокачки до финиша не доехать (так на Эльбрусе и на всех следующих). n — сколько глав, их длины в сумме дают высоту peak. Новая гора = запись здесь + её главы в WORLDS + участки в terrain.js */
+const MOUNTS=[{id:'shah',peak:4243,n:5,name:['Шахдаг','Shahdag']},{id:'bazar',peak:4466,n:5,name:['Базардюзю','Bazarduzu']},{id:'elbrus',peak:5642,n:5,deep:true,name:['Эльбрус','Elbrus']}];
 const NEXT_MOUNT=['Монблан','Mont Blanc'];
 {let i=0;MOUNTS.forEach((m,mt)=>{m.from=i+1;let t=m.peak;for(let k=1;k<=m.n;k++){const w=WORLDS[i++];w.top0=t;t-=w.len;w.mt=mt;w.no=k}})}
 const CHAPTERS=WORLDS.length;
@@ -95,7 +96,7 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){re
 /* чистое сохранение: с него начинает новый игрок */
 const fresh=()=>({coins:0,gems:0,level:1,up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},lang:'ru',chest:0,day:'',quests:[],bonus:false,
   heroes:['penguin'],boards:['tube'],hero:'penguin',board:'tube',best:0,speed:0,mute:false,music:true,quality:'auto',fps:false,chicks:0,town:{},got:0,took:[],tales:[],week:-1,wq:[],wbonus:false,days:{n:0,last:0},hats:[],hat:'',hx:{},max:1,done:[],ch:{},
-  ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,kit:null,mode:'',hdone:[],token:[],devil:0,elb0:-1,qver:'',brk:0,mts:MOUNTS.length,rules:0}); /* mts — о скольких горах игроку уже рассказали */
+  ghost:null,showGhost:true,runs:0,liked:false,story:false,bank:0,bipFrom:0,kit:null,mode:'',hdone:[],token:[],devil:0,elb0:-1,tell:0,qver:'',brk:0,mts:MOUNTS.length,rules:0}); /* mts — о скольких горах игроку уже рассказали */
 /* поле испорчено (не тот тип) — берём начальное, чтобы игра всегда открывалась */
 const S=(()=>{const f=fresh(),o=load(),kind=v=>Array.isArray(v)?'list':typeof v;if(!o||kind(o)!=='object')return f;for(const k in f)if(k in o&&f[k]!==null&&(o[k]===null||kind(o[k])!==kind(f[k])))delete o[k];const r=Object.assign(f,o);if(!('mts' in o)&&r.runs)r.mts=1;return r})();
 /* режим «Вдвоём» (duo.js). Пока едет гонка, в S лежат временные навыки, поэтому ничего не сохраняем */
@@ -114,10 +115,11 @@ if(S.rules<3){
   if(S.runs)freshRules=true;
   S.max=S.level=clamp0(S.level,1,MOUNTS[0].n);S.done=Array.from({length:S.max-1},(_,i)=>i+1);S.ch={};S.best=0;S.got=0;S.ghost=null;S.rules=3;save();
 }
+const deepAt=l=>!!MOUNTS[chapOf(l).mt].deep, capAt=l=>deepAt(l)?chapOf(l).no*2:MAX_UP;
 /* у каждой главы свои навыки, рекорд и призрак; пройденную главу можно открыть снова и ничего не потерять */
 const blank=()=>({up:{sling:0,sled:0,income:0,rocket:0},part:{sling:0,sled:0,income:0,rocket:0},best:0,got:0,took:[],ghost:null});
 /* глава пройдена ещё в старой версии, навыков не осталось: даём хорошие, чтобы было на чём кататься */
-const passedKit=()=>({up:{sling:4,sled:4,income:4,rocket:7}});
+const passedKit=(l=1)=>{const v=deepAt(l)?10:4;return{up:{sling:v,sled:v,income:v,rocket:7}}};
 /* в v16 таким главам давали по 3, до финиша чуть не хватало */
 {const old=o=>Object.values(o).every(v=>v===3);if(S.level<S.max&&old(S.up))Object.assign(S,passedKit());for(const n in S.ch)if(+n<S.max&&S.ch[n].up&&old(S.ch[n].up))Object.assign(S.ch[n],passedKit())}
 if(S.rules<4){
@@ -145,13 +147,26 @@ if(S.rules<6){
   }
   S.rules=6;save();
 }
+/* Эльбрус вырос, и у навыков теперь 10 уровней: гору проходят заново. Прежние горы, герои, птенцы, алмазы и жетон остаются, монеты уходят в копилку деревни */
+if(S.rules<7){
+  const e0=MOUNTS[2].from,mx=clamp0(Math.max(S.max,S.level),1,CHAPTERS);
+  if(mx>=e0){
+    const here=S.level>=e0,old={...S.ch};if(here)old[S.level]={got:S.got};
+    for(const n in S.ch)if(+n>=e0)delete S.ch[n];
+    for(const n in old)if(+n>=e0)S.ch[n]={best:0,got:(old[n].got|0)&~3,took:[],ghost:null}; /* спасённые птенцы второй раз не считаются, алмазы лежат снова */
+    S.bank+=S.coins;S.coins=0;S.kit=null;S.hdone=[];S.max=e0;S.done=S.done.filter(n=>n<e0);
+    if(here){const c=S.ch[e0]||{};delete S.ch[e0];Object.assign(S,blank(),c,{level:e0})}
+    if(S.runs)newRules='deep';
+  }
+  S.rules=7;save();
+}
 S.max=clamp0(Math.max(S.max,S.level),1,CHAPTERS);S.level=clamp0(S.level,1,S.max);
 function goChapter(n){
   if(n<1||n>S.max||n===S.level)return false;
   /* навыки одни на всю гору. На горах, которые уже пройдены, всё прокачано */
   const top=chapOf(S.max).mt;S.ch[S.level]={best:S.best,got:S.got,took:S.took,ghost:S.ghost};
   if(chapOf(S.level).mt===top)S.kit={up:S.up,part:S.part};
-  Object.assign(S,blank(),chapOf(n).mt===top?S.kit||{}:passedKit(),S.ch[n]);if(chapOf(n).mt===top)S.kit=null;delete S.ch[n];S.level=n;save();return true;
+  Object.assign(S,blank(),chapOf(n).mt===top?S.kit||{}:passedKit(n),S.ch[n]);if(chapOf(n).mt===top)S.kit=null;delete S.ch[n];S.level=n;save();return true;
 }
 const allDone=()=>S.done.length>=CHAPTERS;
 /* прошёл все прежние горы, а теперь появилась новая: открываем её первую главу. Монеты, как при любом переходе, уходят в копилку деревни */
@@ -179,30 +194,35 @@ const rangeK=()=>hardOn()?theme().multH:theme().mult;
 const altAt=(s,l=TR.level)=>chapOf(l).top0-Math.max(0,s)/M;
 const goalDist=()=>theme().len+(BAL.goalAdd||0);
 const hardness=()=>(theme().hard||Math.min(1.65,.75+(S.level-1)*.18))*(hardOn()?1.42:1);
-const tierOf=k=>Math.min(MAX_UP,k==='rocket'?Math.ceil(S.up[k]*4/7):S.up[k]);
-const maxUp=k=>k==='rocket'?MAX_NITRO:MAX_UP; /* каждая ступень меняет вид */
+/* глубокая гора: 10 уровней вместо 4, в физике 10-й равен прежнему 4-му. На большой подъём в конце главы заезжают только санки не ниже deepNeed() */
+const deepOn=()=>!DUO.on&&deepAt(S.level), upK=()=>deepOn()?.4:1;
+const deepNeed=()=>deepOn()?theme().no*2-1:0, deepLack=()=>Math.max(0,deepNeed()-S.up.sled);
+const tierOf=k=>k==='rocket'?Math.min(MAX_UP,Math.ceil(S.up[k]*4/7)):deepOn()?[1,3,5,10].filter(v=>S.up[k]>=v).length:Math.min(MAX_UP,S.up[k]);
+const maxUp=k=>k==='rocket'?MAX_NITRO:DUO.on?MAX_UP:capAt(S.level); /* каждая ступень меняет вид */
 /* прокачка как батарейка: 5 делений, и только с последним навык переходит на новый уровень */
 const CELLS=5;
 /* каждое следующее деление дороже */
 const PRICE=[[30,40,50,60,70],[90,105,120,135,150],[190,220,250,280,310],[350,390,430,470,510]];
-const price=(up,part,lv)=>Math.round(PRICE[Math.min(up,MAX_UP-1)][Math.min(part,CELLS-1)]*(1+chapOf(lv).mt*.3)/5)*5;
+/* цена первого деления на каждом из 10 уровней */
+const PRICE_DEEP=[34,40,47,49,51,53,55,57,59,62];
+const price=(up,part,lv)=>deepAt(lv)?Math.round(PRICE_DEEP[Math.min(up,9)]*(1+Math.min(part,CELLS-1)*.12)*BAL.deepK/5)*5:Math.round(PRICE[Math.min(up,MAX_UP-1)][Math.min(part,CELLS-1)]*(1+chapOf(lv).mt*.3)/5)*5;
 /* монеты — за деления батарейки. Полная батарейка: переход на новый уровень стоит 1 алмаз. Нитро качается только алмазами */
-const gemCost=k=>S.up[k]>=maxUp(k)?0:k==='rocket'||S.part[k]>=CELLS?1:0;
+const gemCost=k=>S.up[k]>=maxUp(k)?0:k==='rocket'||S.part[k]>=CELLS?1:0; /* на глубокой горе алмаз стоит только первый из двух уровней главы, второй закрепляется сам (charge5). Санки всегда только за монеты: без них главу не пройти, и без алмаза игрок застрял бы */
 const cost=k=>gemCost(k)?0:price(S.up[k],S.part[k],S.level);
 const canUp=k=>S.up[k]<maxUp(k)&&S.gems>=gemCost(k)&&S.coins>=cost(k);
 /* ПОДАРКИ (ящик, задания) считаются от цены самого дешёвого деления в самой дальней главе: в начале главы, когда навыки
    с нуля, подарок маленький, потом растёт вместе с ценами. Так одним ящиком новую главу не прокачать */
-function giftBase(){const c=chapOf(S.level).mt===chapOf(S.max).mt?S:S.kit||blank(),l=allDone()?[]:Object.keys(c.up).filter(k=>k!=='rocket'&&c.up[k]<MAX_UP).map(k=>price(c.up[k],c.part[k],S.max));return l.length?Math.min(...l):75}
+function giftBase(){const c=chapOf(S.level).mt===chapOf(S.max).mt?S:S.kit||blank(),l=allDone()?[]:Object.keys(c.up).filter(k=>k!=='rocket'&&c.up[k]<capAt(S.max)).map(k=>price(c.up[k],c.part[k],S.max));return l.length?Math.min(...l):75}
 const gift=(k,lo,hi)=>Math.round(clamp(giftBase()*k,lo,hi)/5)*5;
 /* застрял: батарейка полная, а алмазов нет. Тогда алмаз лежит в ящике */
-const chestGem=()=>!S.gems&&!isReplay()&&['sled','sling','income'].some(k=>S.up[k]<MAX_UP&&S.part[k]>=CELLS)?1:0;
+const chestGem=()=>!S.gems&&!isReplay()&&['sled','sling','income'].some(k=>S.up[k]<maxUp(k)&&S.part[k]>=CELLS)?1:0;
 const chestPay=()=>gift(.7+Math.random()*.3,15,90);
 /* доход, иглу и удача складываются, а не умножаются друг на друга */
 /* каждое деление батарейки уже немного помогает, алмаз закрепляет уровень */
-const lvl=k=>S.up[k]+(k==='rocket'?0:S.part[k]*.16);
+const lvl=k=>k==='rocket'?S.up[k]:(S.up[k]+S.part[k]*.16)*upK();
 const payMult=()=>1+lvl('income')*.15+bl('igloo')*.1+stat('luck')*.03;
 /* true — батарейка заполнилась, навык стал сильнее */
-function charge5(k){if(gemCost(k)){S.gems--;S.part[k]=0;S.up[k]++;return true}S.coins-=cost(k);S.part[k]++;return false}
+function charge5(k){if(gemCost(k)){S.gems--;S.part[k]=0;S.up[k]++;return true}S.coins-=cost(k);S.part[k]++;if(deepOn()&&S.part[k]>=CELLS&&(k==='sled'||S.up[k]%2)){S.part[k]=0;S.up[k]++;return true}return false}
 const turboTime=()=>2.5+S.up.rocket*.3+bl('shop')*.2;
 /* обычный ход: сначала неспешно, со скольжением на каждый уровень чуть быстрее. Дальность от него не меняется, только скорость */
 const pace=()=>(.8+lvl('sled')*.04)*HERO_PACE[S.hero];

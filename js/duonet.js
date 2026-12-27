@@ -13,6 +13,8 @@ const DUO_RU={А:'A',В:'B',С:'C',Е:'E',Н:'H',К:'K',М:'M',Р:'P',Т:'T',Х:
 const duoCodeFix=v=>String(v||'').toUpperCase().replace(/./gu,c=>DUO_RU[c]||c).replace(new RegExp('[^'+DUO_ABC+']','g'),'').slice(0,4);
 const duoErr=c=>Object.assign(Error(c),{duo:c}), duoWaitMs=ms=>new Promise(r=>setTimeout(r,ms));
 
+const duoPeek=v=>{try{return JSON.parse(v)||{}}catch(e){return{}}}; /* настройки комнаты до входа: pt — комната на 3–4, to — уже играют вдвоём */
+
 /* ---------- Firebase: маленький клиент ---------- */
 const RT={ws:null,ready:false,n:0,cb:{},buf:null,skew:0,subs:new Map(),mine:new Map(),want:false,fails:0,wait:0,ping:0,ups:[]};
 const rtNow=()=>Date.now()+RT.skew;
@@ -75,14 +77,24 @@ const rtNet={
     return{code,side,hear,his,
       set(k,v){const o=RT.mine.get(mine);if(!o)return;o[k]=v;if(RT.ready)rtSend('p',{p:`/${mine}/${k}`,d:v})},
       leave(){rtOff(his);rtDrop(mine)}}},
-  async make(pal){
+  /* комната на 3–4: слушаем всех остальных, pal получает третьим, от кого пришло */
+  async many(code,side,pal){
+    const mine=`rooms/${code}/${side}`,rest=[...'abcd'].filter(s=>s!==side),ear=s=>{let old={},had=false;return v=>{v=v&&typeof v==='object'?v:{};if(!v.u){if(had){had=false;old={};pal('',null,s)}return}
+      if(had&&old.u!==v.u){old={};pal('',null,s)}had=true;for(const k in v)if(k!=='u'&&v[k]!==old[k])pal(k,String(v[k]),s);old=v}};
+    return{code,side,party:true,async listen(){for(const s of rest)await rtOn(`rooms/${code}/${s}`,ear(s))},
+      set(k,v){const o=RT.mine.get(mine);if(!o)return;o[k]=v;if(RT.ready)rtSend('p',{p:`/${mine}/${k}`,d:v})},
+      leave(){for(const s of rest)rtOff(`rooms/${code}/${s}`);rtDrop(mine)}}},
+  async make(pal,party){
     await rtUp();
+    if(party)for(let i=0;i<6;i++){const code=duoCode(),r=await rtNet.many(code,'a',pal);try{await rtOwn(`rooms/${code}/a`,{u:cupMe().uid})}catch(e){if(e.duo==='denied'&&i<5)continue;throw duoErr('off')}await r.listen();return r}
     for(let i=0;i<6;i++){const code=duoCode(),r=await rtNet.room(code,'a',pal);try{await rtOwn(`rooms/${code}/a`,{u:cupMe().uid})}catch(e){if(e.duo==='denied'&&i<5)continue;throw duoErr('off')}await rtOn(r.his,r.hear);return r}
     throw duoErr('off')},
   async join(code,pal){
     await rtUp();const r=await rtNet.room(code,'b',pal);let first=null;const queue=[];
     await rtOn(r.his,v=>{if(first===null)first=v||false;queue.push(v);if(r.go)r.hear(v)});
     if(!first){rtOff(r.his);throw duoErr('none')}
+    const c=duoPeek(first.c);if(c.to){rtOff(r.his);throw duoErr('full')}
+    if(c.pt){rtOff(r.his);for(const s of'bcd'){try{await rtOwn(`rooms/${code}/${s}`,{u:cupMe().uid})}catch(e){if(e.duo==='denied')continue;throw duoErr('off')}const q=await rtNet.many(code,s,pal);await q.listen();return q}throw duoErr('full4')}
     try{await rtOwn(`rooms/${code}/b`,{u:cupMe().uid})}catch(e){rtOff(r.his);throw duoErr(e.duo==='denied'?'full':'off')}
     r.go=true;setTimeout(()=>r.hear(queue[queue.length-1]));return r},
   /* кто сейчас в игре и вызовы */
@@ -92,6 +104,8 @@ const rtNet={
     await rtOwn('on/'+uid,me);
     await rtOn('on',v=>{if(rtNet.lobby)list(Object.entries(v||{}).filter(([k,o])=>k!==uid&&o&&o.n).map(([k,o])=>({id:k,n:o.n,h:o.h})))});
     await rtOn('inv/'+uid,v=>{if(!v||!v.code||!rtNet.lobby)return;rtSend('p',{p:'/inv/'+uid,d:null});if(rtNow()-v.t<40000)call({n:v.n,code:duoCodeFix(v.code)})})},
+  /* только смотреть, кто в игре: хозяин комнаты на 3–4 */
+  async watch(list){await rtUp();const uid=cupMe().uid;rtNet.lobby={uid};await rtOn('on',v=>{if(rtNet.lobby)list(Object.entries(v||{}).filter(([k,o])=>k!==uid&&o&&o.n).map(([k,o])=>({id:k,n:o.n,h:o.h})))})},
   exit(){if(!rtNet.lobby)return;const{uid}=rtNet.lobby;rtNet.lobby=null;rtOff('on');rtOff('inv/'+uid);rtDrop('on/'+uid)},
   call:(id,code,n)=>rtAsk('p',{p:'/inv/'+id,d:{from:cupMe().uid,n,code,t:{'.sv':'timestamp'}}}),
   stop(){rtNet.exit();rtClose()}
@@ -111,15 +125,27 @@ const roomNet={
     const hear=()=>{const l=others(),p=l.find(q=>q.peer===who)||l.find(q=>q.presence.side&&q.presence.side!==side);if(!p){if(had){had=false;who='';old={};pal('',null)}return}
       who=p.peer;had=true;for(const k in p.presence)if(k!=='side'&&p.presence[k]!==old[k])pal(k,String(p.presence[k]));old=p.presence};
     return{code,side,others,hear,un:null,room:r,set(k,v){r.presence({[k]:v}).catch(()=>{})},leave(){if(this.un)this.un();r.leave().catch(()=>{})}}},
-  async make(pal){const r=await roomNet.open(duoCode(),'a',pal);r.set('side','a');r.un=r.room.onPeers(r.hear);return r},
+  async many(code,side,pal){
+    const top=await claudeUp(),r=await top.join('duo-'+code.toLowerCase()).catch(()=>{throw duoErr('off')}),was={};
+    const others=()=>r.peers().filter(p=>!p.sameTab&&p.kind==='viewer');
+    const q={code,side,others,party:true,un:null,room:r,set(k,v){r.presence({[k]:v}).catch(()=>{})},leave(){if(this.un)this.un();r.leave().catch(()=>{})},
+      hear(){for(const s of'abcd'){if(s===q.side)continue;const p=others().find(o=>o.presence.side===s),w=was[s];if(w&&(!p||p.peer!==w.peer)){delete was[s];pal('',null,s)}
+        if(p){const old=was[s]?was[s].v:{};was[s]={peer:p.peer,v:p.presence};for(const k in p.presence)if(k!=='side'&&p.presence[k]!==old[k])pal(k,String(p.presence[k]),s)}}}};return q},
+  async make(pal,party){if(party){const r=await roomNet.many(duoCode(),'a',pal);r.set('side','a');r.un=r.room.onPeers(r.hear);return r}
+    const r=await roomNet.open(duoCode(),'a',pal);r.set('side','a');r.un=r.room.onPeers(r.hear);return r},
   async join(code,pal){const r=await roomNet.open(code,'b',pal);let host=null;
     for(let i=0;i<20;i++){await duoWaitMs(200);host=r.others().find(p=>p.presence.side==='a');if(host&&i>5)break}
-    if(!host){r.leave();throw duoErr('none')}if(r.others().some(p=>p.presence.side==='b')){r.leave();throw duoErr('full')}
+    if(!host){r.leave();throw duoErr('none')}const c=duoPeek(host.presence.c);if(c.to){r.leave();throw duoErr('full')}
+    if(c.pt){const q=await roomNet.many(code,'',pal),free=()=>[...'bcd'].find(s=>!q.others().some(p=>p.presence.side===s));q.side=free();if(!q.side){q.leave();throw duoErr('full4')}q.set('side',q.side);
+      await duoWaitMs(700);const me=q.room.peers().find(p=>p.sameTab);if(me&&q.others().some(p=>p.presence.side===q.side&&p.peer<me.peer)){q.side=free();if(!q.side){q.leave();throw duoErr('full4')}q.set('side',q.side)} /* двое вошли разом */
+      q.un=q.room.onPeers(q.hear);return q}
+    if(r.others().some(p=>p.presence.side==='b')){r.leave();throw duoErr('full')}
     r.set('side','b');r.un=r.room.onPeers(r.hear);return r},
   un:null,
   async enter(me,list,call){const top=await claudeUp();let seen='';await top.presence({n:me.n,h:me.h,call:null});if(roomNet.un)roomNet.un();
     roomNet.un=top.onPeers(({peers})=>{const my=peers.find(p=>p.sameTab);list(peers.filter(p=>!p.sameTab&&p.presence.n).map(p=>({id:p.peer,n:p.presence.n,h:p.presence.h})));
       for(const p of peers){const c=p.presence.call;if(my&&!p.sameTab&&c&&c.to===my.peer&&c.id!==seen){seen=c.id;call({n:p.presence.n,code:duoCodeFix(c.code)})}}})},
+  async watch(list){const top=await claudeUp();if(roomNet.un)roomNet.un();roomNet.un=top.onPeers(({peers})=>list(peers.filter(p=>!p.sameTab&&p.presence.n).map(p=>({id:p.peer,n:p.presence.n,h:p.presence.h}))))},
   exit(){if(roomNet.un){roomNet.un();roomNet.un=null}claudeRoom&&claudeRoom.then(t=>t.presence({n:null})).catch(()=>{})},
   async call(id,code,n){const t=await claudeUp();await t.presence({n,call:{to:id,code,id:code+Date.now()}});setTimeout(()=>t.presence({call:null,n:null}).catch(()=>{}),15000)},
   stop(){roomNet.exit()}

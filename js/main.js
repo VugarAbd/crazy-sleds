@@ -43,7 +43,7 @@ function setRopes(z,x=0){for(const r of ropes){const p=r.s*2.7,len=Math.hypot(p-
   r.m.position.set((p+x)/2,.8,(z-.5)/2);r.m.scale.set(th,th,len);r.m.lookAt(V.set(x,.8,z))}}
 /* натяжение: палец задаёт цель, санки идут за ним на пружине */
 const pull={x:0,z:0,vx:0,vz:0,side:0,snap:9,snapX:0,snapZ:0};
-const pullLen=()=>3.4+S.up.sling*.4, SIDE=1.7;
+const pullLen=()=>3.4+S.up.sling*upK()*.4, SIDE=1.7;
 function pullStep(dt){
   const tz=power*pullLen(),tx=pull.side*SIDE*Math.min(1,power*1.6),q=pull;
   for(let left=dt;left>0;left-=1/120){const h=Math.min(left,1/120);q.vz+=((tz-q.z)*300-q.vz*17)*h;q.z+=q.vz*h;q.vx+=((tx-q.x)*300-q.vx*17)*h;q.x+=q.vx*h}
@@ -129,6 +129,7 @@ function launch(){
   $('rocket').classList.remove('nudge');paused=false;runBlend=0;camAir=0;camSlope=-.02;camFloor=TR.H(0)+3.2;lookY=camLook.y;camY=camPos.y;aimFrom.copy(camPos);aimLook.copy(camLook);
   show('run');ghostStart();turboUI();livesUI();sfx.launch();progressUI();
   powder(0,.5,z,30,7,6,run.v*.3,1.3);
+  hardRide();if(deepOn()&&S.up.sling>=10)for(let i=0;i<40;i++)emit(R(-1,1),R(.3,1.4),z+R(-1,2),R(-5,5),R(1,7),-run.v*R(.2,.8),R(.3,.7),.3,Math.random()<.5?0xffd23f:0xff6a1f,-2,0); /* рогатка 10 уровня огненная */
   weatherPlan();$('hint').textContent=perfect?L('ИДЕАЛЬНО! 🔥','PERFECT! 🔥'):'';const r=run;setTimeout(()=>{if(run===r&&st==='run'&&(!$('hint').textContent||$('hint').textContent.startsWith(L('ИД','PER'))))$('hint').textContent=S.brk<3?L('Палец в стороны: руль. Вниз: тормоз 👇','Finger sideways: steer. Down: brake 👇'):L('Веди пальцем влево и вправо','Slide your finger left and right')},1100);
 }
 function turboUI(){const u=run,b=$('rocket');b.querySelector('b').textContent='×'+u.charges;b.classList.toggle('off',!u.charges&&u.turbo<=0);
@@ -178,7 +179,8 @@ function physics(dt){
   const seg=TR.segAt(Math.max(0,u.s)),kind=seg.type;
   u.safe=Math.max(0,u.safe-dt);u.comboT-=dt;
   if(u.dead>0){u.dead-=dt;u.turbo=0;u.v*=Math.pow(.2,dt);if(u.dead<=0){end();return}}
-  if(u.turbo>0){u.turbo-=dt;u.v=Math.max(u.v,Math.min(u.v+BAL.turboAcc*dt,44+S.up.rocket*.8+(AV.st==='chase'?17:0)))}
+  const weak=seg.big?deepLack():0;
+  if(u.turbo>0){u.turbo-=dt;u.v=Math.max(u.v,Math.min(u.v+BAL.turboAcc*(weak?.25:1)*dt,44+S.up.rocket*.8+(AV.st==='chase'?17:0)))}
   if(!u.air){
     /* чем дальше от вершины, тем тяжелее снег: любой заезд когда-нибудь заканчивается */
     const far=DUO.on?2300+lvl('sled')*250:(BAL.far+lvl('sled')*BAL.farSled+lvl('sling')*BAL.farSling)*rangeK();
@@ -186,6 +188,7 @@ function physics(dt){
     const k=TR.slope(u.s);/* хорошие санки легче берут подъёмы */
     const P=pace()**2;u.v+=(-k*BAL.slopeG*P*(k>0?uphill()*(u.fed?.72:1)/(1+lvl('sled')*.03):1)-rub*P-u.v*u.v*BAL.drag)*dt;
     if(WX.face&&!u.won&&u.turbo<=0&&u.v>15)u.v=Math.max(15,u.v-WX.face*(3+u.v*.09)*windHold()*dt); /* ветер в лицо тормозит, но сам не останавливает; турбо пробивает */
+    if(weak&&!u.won)u.v-=(6+u.v*(.7+.2*weak))*dt; /* слабым санкам не хватает сил на большом подъёме */
     rideFeel(u,dt,kind);
     u.v=clamp(u.v,0,75);if(DUO.on)duoSpeed(u,kind);
     /* отрыв от земли, когда гора уходит из-под санок */
@@ -220,6 +223,8 @@ function physics(dt){
     trailAdd(u.s,u.u);
     snowSpray(dt,x,u.y,z,u.v,clamp(-TR.slope(u.s)/.3,0,1.3),Math.abs(u.vx)>4?-Math.sign(u.vx):0);
   }else tBreak=true;
+  if(!u.air&&u.v>8&&S.up.sled>=10&&deepOn())emit(x+R(-.8,.8),u.y+.25,z+1.4,R(-.4,.4),R(.3,1.2),0,R(.5,.9),.22,Math.random()<.5?0x7ff0ff:0xffffff,0,0); /* санки 10 уровня: светящийся след */
+  hardStep(u);
   if(u.turbo>0){for(const q of[-1,1]){emit(x+q*.9,u.y+.8,z+1.9,q*R(.2,1),R(-.3,1),-u.v*.55,R(.4,.65),R(.45,.8),Math.random()<.5?0xdfe6f2:0xc4cfe2,-1,2,.6);
       if(Math.random()<.6)emit(x+q*.9,u.y+.8,z+1.3,R(-1,1),R(-1,1),-u.v*.75,R(.15,.28),.25,Math.random()<.5?0xffd23f:0xff7a1a,0,0)}}
   collide(u,dt);
@@ -256,7 +261,7 @@ function hillHint(u){
 }
 function rollStart(u){u.roll=.001;u.back=true;u.rv=0;u.peak=u.s;u.v=0;u.vy=0;sfx.voice();say(L('Не-е-ет! 😱','Nooo! 😱'))}
 function rollStep(u,dt){
-  if(u.turbo>0){u.roll=0;u.v=12;$('hint').textContent='';return}
+  if(u.turbo>0&&!(TR.segAt(Math.max(0,u.s)).big&&deepLack())){u.roll=0;u.v=12;$('hint').textContent='';return}
   u.roll+=dt;u.rv=Math.min(16,u.rv+Math.max(3,TR.slope(u.s)*30)*dt);u.s-=u.rv*dt;u.y=TR.H(u.s);
   const x=TR.C(u.s)+u.u;rider.position.set(x,u.y,-u.s);tilt.rotation.x=Math.atan(TR.slope(u.s));rider.rotation.z=Math.sin(u.roll*9)*.1;tBreak=true;
   if(Math.random()<.5)powder(x,u.y,-u.s,3,3,3,0,.8);if(u.roll>1.5)end();
@@ -284,7 +289,7 @@ function touchDown(u,gy){
   if(u.jumpT>.2){land=clamp(impact/20,.35,1);powder(x,u.y,z+1,big?30:10,big?12:5,big?6:3,u.v*.45,big?1.05:.8);if(!big)sfx.crunch();if(big){sfx.land();shakeT=clamp(impact/70,.1,.4)}}
   if(big){u.airSum+=u.jumpT;if(S.hero==='bars'&&err<=1)u.v+=1.5}
   if(err>1){u.v*=.6;u.crash=1;u.tumble=1;sfx.fall();say()}
-  else if(n>0){u.flips+=n;if(DUO.on)duoFlips(n);u.v+=1.5*n;say(L('САЛЬТО x','FLIP x')+n+'! 🤸');sfx.gem()}
+  else if(n>0){u.flips+=n;if(DUO.on)duoFlips(n);else hardFlips(n);u.v+=1.5*n;say(L('САЛЬТО x','FLIP x')+n+'! 🤸');sfx.gem()}
   else if(u.jumpT>1.6){u.v+=2;say(L('Чистая посадка! ✨','Clean landing! ✨'))}
   u.jumpT=0;u.flip=err>1?0:u.flip-n*Math.PI*2;u.spin=0;$('hint').textContent='';
 }
@@ -335,8 +340,9 @@ function end(){
   u.y=TR.H(u.s)+(u.on?u.on.h:0);rider.position.y=u.y;tilt.rotation.x=Math.atan(TR.slope(u.s));spin.rotation.set(0,0,0);avEnd(u,won);
   /* новые метры дороже, знакомые почти бесплатны */
   const fresh=Math.max(0,m-S.best),ride=(fresh*BAL.payNew+(m-fresh)*BAL.payOld)*(1+(S.level-1)*BAL.payUp);
-  const lines=[[L('Дистанция ','Distance ')+m+L(' м',' m')+(fresh&&fresh<m&&!isReplay()?L(' (новых ',' (new ')+fresh+')':''),ride],[L('Монеты на трассе: ','Coins on the track: ')+u.picked,u.picked*BAL.payC],[L('Прыжки: ','Jumps: ')+u.jumps,u.jumps*BAL.payJump],
+  const lines=[[L('Дистанция ','Distance ')+m+L(' м',' m')+(fresh&&fresh<m&&!isReplay()?L(' (новых ',' (new ')+fresh+')':''),ride],[L('Монеты на трассе: ','Coins on the track: ')+u.picked,u.picked*BAL.payC,1],[L('Прыжки: ','Jumps: ')+u.jumps,u.jumps*BAL.payJump],
     [L('Сальто: ','Flips: ')+u.flips,u.flips*BAL.payFlip],[L('Полёт ','Air time ')+u.airSum.toFixed(1)+L(' с',' s'),u.airSum*BAL.payAir],[L('Макс. скорость ','Top speed ')+top+L(' км/ч',' km/h'),Math.max(0,top-50)*BAL.payTop],[L('Впритирку: ','Close calls: ')+u.near,u.nearCoins*BAL.payNear],[L('Отары без удара: ','Flocks dodged: ')+u.flocks,u.flocks*BAL.payFlock],[L('Спасено птенцов: ','Chicks rescued: ')+u.saved,u.saved*BAL.payKid]].filter(l=>l[1]>=1);
+  if(deepOn()&&!isReplay())lines.forEach((l,i)=>{if(l[2]!==1)l[1]*=BAL.deepPay});
   const mult=payMult(),first=!S.done.includes(S.level),free=isReplay();let extra=0,coins=Math.round(lines.reduce((a,l)=>a+Math.round(l[1]),0)*mult);
   let gems=u.gems;const notes=[];
   if(m>S.best){if(S.best&&Math.floor(m/100)>Math.floor(S.best/100)){extra+=PAY.record;notes.push(L('Новый рекорд дистанции','New distance record')+': +'+PAY.record+' 🪙')}S.best=m}
@@ -367,7 +373,7 @@ function end(){
   }
   save();
   u.result={m,won,passed,free,lines,mult,coins,gems,notes};
-  for(const id of['rocket','speed','prog','quit','joy','airbox','lives'])$(id).classList.add('hide');$('hint').textContent='';
+  for(const id of['rocket','speed','prog','quit','joy','airbox','lives','duoTrick'])$(id).classList.add('hide');$('hint').textContent='';
   /* флажок и фонтан монет там, где остановились */
   const x=TR.C(u.s)+u.u,z=-u.s,ground=(px,pz)=>TR.H(-pz);
   stopFlag.visible=true;stopFlag.position.set(x+2.3,TR.H(u.s),z);
@@ -389,7 +395,7 @@ function camera(dt){
   const tall=cam.aspect<1;let f=tall?66:50,roll=0,k=camSnap?1:damp(7,dt);camSnap=false;
   speedK=0;
   if(st==='menu'){wantP.set(Math.sin(clock*.4)*.6,3.7,-8.3);wantL.set(0,.35,0);camPos.lerp(wantP,k);camLook.lerp(wantL,k)}
-  else if(st==='aim'){wantP.set(0,6+power*2.2,12+power*2.6);wantL.set(0,-.5,-10);if(DUO.on){wantP.set(3.2,8+power*1.5,19.5+power*1.5);wantL.set(3.2,-1,-9)}camPos.lerp(wantP,k);camLook.lerp(wantL,k);f+=power*5}
+  else if(st==='aim'){wantP.set(0,6+power*2.2,12+power*2.6);wantL.set(0,-.5,-10);if(DUO.on){wantP.set(3.2,8+power*1.5,19.5+power*1.5);wantL.set(3.2,-1,-9)}if(DUO.on&&RM.party)ptCam();camPos.lerp(wantP,k);camLook.lerp(wantL,k);f+=power*5}
   else if(st==='run'){
     /* камера держится за героем; все поправки на рельеф сглажены, поэтому в прыжке кадр не дёргается */
     const u=run,air=clamp(u.y-TR.H(u.s),0,30);

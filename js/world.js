@@ -164,7 +164,7 @@ function popRun(upTo){
     if(gemSpots.some(g=>!gemTaken(g.i)&&s>g.s-(k==='bumps'?50:22)&&s<g.s+16))continue; /* у алмаза чисто: только его препятствие */
     if(ramps.some(r=>s-r<16&&s-r>-9))continue; /* после трамплина есть место приземлиться */
     if((k==='hill'||k==='dip'&&s>seg.s0+20)&&theme().mt)continue; /* подъём сам по себе препятствие */
-    if(DUO.on&&duoClear(s))continue; /* у бустов чисто */
+    if((DUO.on||HARD.spot)&&duoClear(s))continue; /* у бустов чисто */
     const rnd=mulberry(TR.seed+Math.round(s)*31),r=rnd(),u=(rnd()-.5)*14;
     const D=hardness(),hard=Math.min(1,.55+s/1800)*D,post=n=>add((altAt(s)<3000?OBST:OBST_TOP)[n*3|0],s,u);
     if(chickN<KIDS&&k!=='bridge'&&s>=goalDist()*M*KID_AT[chickN]){const i=chickN++;if(!kidTaken(i)){add('ice',s+5.5,(rnd()-.5)*10,0,{ki:i});continue}}

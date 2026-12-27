@@ -85,7 +85,8 @@ function trackOf(level,way){
   /* седловина Эльбруса: длинный разгон с одной вершины и подъём на другую */
   if(chap.saddle){slope(26,-.26);slope(104,-.37,'dip');const o=seg('hill',80,(i,n)=>22*smooth(i/n));saddle=o.s1+5;climbs.push(o);slope(16,-.08);slope(36,-.3)}
   const hillAt=((hardOn()&&chap.hillsH)||chap.hills||[]).map(q=>q*chap.len*M),hills=[];
-  const hill=()=>{const h=12.5;slope(58,-.35,'dip');const o=seg('hill',50,(i,n)=>h*smooth(i/n));hills.push(o);slope(14,-.1);slope(34,-.3)};
+  /* на глубокой горе последний подъём главы большой, и в каждой главе он выше */
+  const hill=()=>{const big=deepAt(level)&&hills.length===hillAt.length-1,h=big?13.2+chap.no*1.2:12.5;slope(big?74:58,-.35,'dip');const o=seg('hill',big?104:50,(i,n)=>h*smooth(i/n));o.big=big;hills.push(o);slope(14,-.1);slope(34,-.3)};
   let pi=0;
   const need=s=>{while(raw.length<s+90){if(hillAt.length>hills.length&&raw.length>=hillAt[hills.length]&&!(lavAt&&!slide&&raw.length+150>lavAt)){hill();continue}if(lavAt&&!slide&&raw.length>=lavAt){slide=slope(236,-.3,'slide');slope(24,-.2);continue}let z=deck[pi++%deck.length];if((z==='village'||z==='road')&&altAt(raw.length,level)>2000)z='forest';ZONES[z]()}};
 

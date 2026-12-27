@@ -315,6 +315,7 @@ h1{margin-top:calc(52px + env(safe-area-inset-top));font-size:34px;text-shadow:0
 #duoSnow b{display:block;font-size:13px;margin-top:1px}
 #duoSnow.off{background:#7b8799;box-shadow:0 5px 0 #56607a}
 #duoTrick{position:absolute;right:14px;bottom:calc(222px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;font-size:20px;background:#22304c99;border-radius:14px;padding:3px 9px}
+#duoTrick b{font-size:13px;color:#fff}
 #duoTrick span{display:flex;gap:3px}
 #duoTrick i{width:12px;height:9px;border-radius:3px;background:#ffffff45}
 #duoTrick i.on{background:#ffd23f}
@@ -333,3 +334,22 @@ h1{margin-top:calc(52px + env(safe-area-inset-top));font-size:34px;text-shadow:0
 #duoSnow.tap{animation:tap .22s}
 @keyframes tap{40%{transform:scale(.84)}}
 .duo-on #power{right:auto;left:14px}
+
+
+.duo .big small{display:block;font-size:13px;font-weight:600;opacity:.92;margin-top:2px}
+.duo .mode2{background:#2f6fd0;box-shadow:0 4px 0 #1d4a91}
+.duo .mode4{background:#d9483b;box-shadow:0 4px 0 #8f281e}
+.duo .four{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.duo .pod{display:flex;align-items:flex-end;justify-content:center;gap:5px;margin:8px 0 12px;position:relative}
+.duo .pod div{flex:1;max-width:96px;min-width:0}
+.duo .pod b{display:block;font-size:40px;line-height:1.15;font-weight:400}
+.duo .pod span{display:block;font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo .pod u{display:block;text-decoration:none;border-radius:10px 10px 0 0;color:#22304c;font-weight:900;font-size:24px;padding-top:6px}
+.duo .pod .p1 u{height:92px;background:#ffd23f}.duo .pod .p2 u{height:66px;background:#cfd8e4}.duo .pod .p3 u{height:46px;background:#e0a878}
+.duo .pod .p4{opacity:.8;max-width:64px}.duo .pod .p4 b{font-size:27px}.duo .pod .p4 u{height:16px;background:#e3ebf5;font-size:12px;padding-top:0;line-height:16px}
+.duo .pr{display:flex;align-items:center;gap:8px;border-bottom:1px solid #dde5f0;padding:6px 0;text-align:left;font-size:15px}
+.duo .pr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.duo .pr button{background:#3f8fd6;border-radius:12px;min-height:46px;padding:0 14px;font-weight:800;font-size:15px}
+.duo .pr button:disabled{background:#aab4c2}
+.duo .clock{font-size:38px;font-weight:900;color:#d9483b;line-height:1.1}
+#duoBar .x{opacity:.9;font-size:19px}
