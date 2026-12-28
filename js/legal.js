@@ -1,9 +1,4 @@
-'use strict';
-/* ---------- КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВИЛА. Один текст для окна в игре и для страницы privacy.html.
-   Меняешь, что игра отправляет в базу (cup.js, stats.js), поменяй и текст, и дату ---------- */
-const LEGAL_MAIL='https://github.com/vugarabd/crazy-sleds/issues';
-const LEGAL={
-ru:`<p><b>Коротко:</b> игра не знает, кто ты. Она не спрашивает имя, номер, почту и место, не показывает рекламу и ничего не продаёт.</p>
+"use strict";const LEGAL_MAIL="https://github.com/vugarabd/crazy-sleds/issues",LEGAL={ru:`<p><b>Коротко:</b> игра не знает, кто ты. Она не спрашивает имя, номер, почту и место, не показывает рекламу и ничего не продаёт.</p>
 <h3>1. Кто сделал игру</h3><p>«Безумные Сани» (Crazy Sleds) сделал VugiSoft. Это бесплатная любительская игра. Вопрос или просьба: <span class="ml">${LEGAL_MAIL.slice(8)}</span></p>
 <h3>2. Что остаётся в телефоне</h3><p>Прогресс, монеты, герои и настройки хранятся только на твоём устройстве. Если ты включил уведомления в приложении для Android, телефон сам раз в несколько часов смотрит, нет ли новостей игры на GitHub. О тебе при этом ничего не отправляется.</p>
 <h3>3. Ник и турнир</h3><p>Чтобы двух одинаковых ников не было, в базу уходят твой ник, день, когда ты его выбрал, и случайный номер, который игра выдаёт телефону. Если ты сам вступил в турнир, ещё и герой, значок за трудный режим, метры, монеты, число заездов и время отправки. Ники и таблицу турнира могут видеть все. Не пиши в нике настоящее имя и фамилию.</p><p>Если включишь «Меня могут вызывать» в окне «Вдвоём», твой ник и герой видны другим, пока игра открыта. В гонке другу уходят ник, герой, место на трассе и результат. Когда вы вышли из комнаты, всё это стирается. Чата нет.</p>
@@ -15,8 +10,7 @@ ru:`<p><b>Коротко:</b> игра не знает, кто ты. Она не
 <h3>9. Правила турнира</h3><p>Играй честно. Грубый ник автор может убрать, накрученные очки обнулить, а за обман закрыть турнир. Кататься это не мешает. Призы только внутри игры, на деньги их обменять нельзя.</p>
 <h3>10. Права</h3><p>© 2026 VugiSoft. Все права защищены. Игру, её название, иконку, героев и код нельзя копировать, продавать и выдавать за свои без разрешения автора. Делиться ссылкой на игру можно и нужно. Внутри работает библиотека three.js (© Three.js Authors, лицензия MIT).</p>
 <h3>11. Ответственность</h3><p>Игра даётся бесплатно и «как есть»: в ней могут быть ошибки. Это не отменяет прав, которые даёт тебе закон твоей страны.</p>
-<h3>12. Изменения</h3><p>Если игра начнёт отправлять что-то новое, этот текст изменится, и она скажет об этом. Дата: 28.12.2026.</p>`,
-en:`<p><b>In short:</b> the game does not know who you are. It never asks for your name, number, email or location, shows no ads and sells nothing.</p>
+<h3>12. Изменения</h3><p>Если игра начнёт отправлять что-то новое, этот текст изменится, и она скажет об этом. Дата: 28.12.2026.</p>`,en:`<p><b>In short:</b> the game does not know who you are. It never asks for your name, number, email or location, shows no ads and sells nothing.</p>
 <h3>1. Who made the game</h3><p>Crazy Sleds («Безумные Сани») is made by VugiSoft. It is a free hobby game. Questions and requests: <span class="ml">${LEGAL_MAIL.slice(8)}</span></p>
 <h3>2. What stays on your phone</h3><p>Progress, coins, heroes and settings are kept only on your device. If you turned on notifications in the Android app, the phone itself checks GitHub for game news every few hours. Nothing about you is sent.</p>
 <h3>3. Nickname and tournament</h3><p>So that no two nicknames are the same, the database gets your nickname, the day you chose it and a random number the game gives your phone. If you choose to join the tournament, also your hero, metres, coins, number of runs and time of sending. Anyone can see nicknames and the tournament table. Do not use your real full name.</p><p>If “Others may challenge me” is on in the two-player window, other players see your nickname and hero while the game is open. During a race your friend gets your nickname, hero, position and result. It is all erased when you leave the room. There is no chat.</p>
