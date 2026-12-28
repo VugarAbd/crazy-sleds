@@ -1,11 +1,11 @@
 'use strict';
 /* ---------- ЛЫЖНИКИ НА ТРАССЕ И МИША-ЭКСТРЕМАЛ. Только «Вдвоём» (Базардюзю и Эльбрус) и трудный Эльбрус.
    Шахдаг и обычный режим не трогаем ---------- */
-const extOn=()=>theme().mt===2&&(DUO.on||hardOn())||theme().mt===1&&DUO.on;
+const extOn=()=>theme().mt>=2&&(DUO.on||hardOn())||theme().mt===1&&DUO.on;
 /* лыжник едет змейкой поперёк дороги: в основном внизу, на Эльбрусе чаще. Места заданы трассой, у двоих игроков одни и те же */
 function extItem(s,k){
   if(!extOn()||theme().ski||!ELB_FLAT.includes(k)||!ELB_FLAT.includes(TR.segAt(s+30).type)||TR.crevs.some(c=>s>c.s0-60&&s<c.s1+20))return false;
-  const a=altAt(s),r=mulberry(TR.seed+Math.round(s)*53+9)(),p=a>4200?0:(theme().mt===2?.1:.04)*(a>3000?.5:1)*(hardOn()?.6:1);
+  const a=altAt(s),r=mulberry(TR.seed+Math.round(s)*53+9)(),p=a>4200?0:(theme().mt>=2?.1:.04)*(a>3000?.5:1)*(hardOn()?.6:1);
   if(r>=p)return false;add('skim',s,0,0,{base:r/p*6.28,v:Math.round(s)%5});return true}
 function skimStep(it,d,dt){if(st==='run'&&d<120)it.s+=12*dt;it.u=Math.sin(clock*1.1+it.base)*5.6;it.y=TR.H(it.s);const q=Math.cos(clock*1.1+it.base);it.g.position.set(TR.C(it.s)+it.u,it.y,-it.s);it.g.rotation.set(Math.atan(TR.slope(it.s))*.8,-q*.5,-q*.25,'YXZ');
   if(st==='run'&&dt>0&&d<110&&d>-10&&Math.random()<.4)emit(it.g.position.x,it.y+.2,-it.s+.8,-q*R(1,4),R(1,3),R(0,2),R(.25,.5),R(.3,.55),0xffffff,9,.6,.8)}
@@ -22,7 +22,7 @@ function mishaMake(){
   const low=new THREE.Group();low.position.y=-.9;low.add(b,mishaH);mishaS.position.y=.9;mishaS.add(low);mishaG.traverse(o=>{if(o.isMesh&&o.material!==ink)o.castShadow=true})}
 /* Мишу никто не выбрал: ни я, ни друг */
 const mishaFree=()=>S.hero!=='bear'&&!(DUO.on&&RM&&(RM.party?ptPals():[RM.pal]).some(P=>P.p&&P.p.h==='bear'));
-const EXT_NO=['bridge','gorge','tunnel','cave','dive','bend','ledge','fork','out','roofs','cliff','kick','road','hill','dip'];
+const EXT_NO=['bridge','gorge','tunnel','cave','dive','bend','ledge','fork','out','roofs','cliff','kick','road','hill','dip',...MONT_NO];
 function extReset(){
   EXT.b=null;EXT.spots=[];mishaG.visible=mishaD.visible=false;if(!extOn())return;
   const g=goalDist()*M,top=(theme().top0-3000)*M;if(top<300)return;

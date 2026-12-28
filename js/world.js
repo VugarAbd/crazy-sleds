@@ -4,7 +4,7 @@ let TR=makeTrack(S.level), clock=0;
 let items=[], decS=0, itemS=0, featI=0, finish=null;
 const dummy=new THREE.Object3D(), pools={};
 const POOLS={pine:[520,1],leafy:[70,1],crag:[110,0],tuft:[260,0],flagL:[40,1],flagR:[40,1],house:[36,1],aframe:[36,1],aulA:[22,1],aulB:[22,1],aulC:[22,1],terA:[26,1],terB:[26,1],terC:[26,1],roofEdge:[16,0],roofSide:[30,0],rug:[24,0],tent:[14,1],balA:[22,1],balB:[22,1],balC:[22,1],warn:[8,0],chev:[30,1],vaultA:[16,0],vaultB:[16,0],tower:[8,1],dash:[90,0],crack:[90,0],patch:[140,0],
-  pylon:[14,1],lift:[30,0],post:[50,1],rail:[80,0],archA:[26,0],archB:[26,0],fence:[110,1],garland:[10,0]};
+  pylon:[14,1],lift:[30,0],post:[50,1],rail:[80,0],archA:[26,0],archB:[26,0],fence:[110,1],garland:[10,0],chaA:[22,1],chaB:[22,1],chaC:[22,1],serT:[60,1],ties:[110,0]};
 function flatGeo(key,color,make){return baked[key]||(baked[key]=bake((()=>{const g=new THREE.Group();make(g,color);return g})()))}
 function poolGeo(name){const t=theme();
   if(name==='dash')return flatGeo('dash',0xffffff,(g,c)=>part(g,'box',c,0,0,0,1,.05,1));
@@ -21,13 +21,13 @@ function put(name,x,y,z,sx=1,sy=sx,sz=sx,ry=0,rx=0){const p=pools[name];dummy.po
 function clearPools(){dummy.scale.setScalar(0);dummy.position.set(0,-999,0);dummy.updateMatrix();
   for(const n in pools){const p=pools[n];for(let i=0;i<p.cap;i++)p.m.setMatrixAt(i,dummy.matrix);p.i=0;p.m.count=0;p.m.instanceMatrix.needsUpdate=true;p.m.geometry=poolGeo(n)}}
 
-const AUL=['aulA','aulB','aulC'], TER=['terA','terB','terC'], BALK=['balA','balB','balC']; /* у каждой горы свои дома */
+const AUL=['aulA','aulB','aulC'], TER=['terA','terB','terC'], BALK=['balA','balB','balC'], CHAL=['chaA','chaB','chaC']; /* у каждой горы свои дома */
 /* декорации вдоль трассы: у каждого участка свой вид */
 const nearKind=(s,kind,pad)=>[-pad,0,pad].some(o=>TR.kind(Math.max(0,s+o))===kind);
 function decorate(upTo){forkEach(upTo,'d',decoRun)}
 function decoRun(upTo){
   while(decS<upTo){
-    const s=decS;decS+=4;const kind=TR.kind(Math.max(0,s)),road=nearKind(s,'road',9);
+    const s=decS;decS+=4;const kind=TR.kind(Math.max(0,s)),road=nearKind(s,'road',9)||nearKind(s,'cross',9);
     const at=(d,ds=0)=>{const q=s+ds;return[TR.C(q)+d,TR.H(q)+TR.wall(q,d),-q]};
     if(TR.fork&&s>TR.fork.s0-6&&s<TR.fork.e-8){forkDeco(s,kind,at);continue}
     if(TR.crevs.some(c=>s>c.s0-3&&s<c.s1+3))continue;
@@ -38,7 +38,8 @@ function decoRun(upTo){
         if(Math.random()<.45){const k=R(1.5,3),p=at(side*R(9,20),R(-2,2));p[1]-=k*.3;put('crag',...p,k,k,k,R(0,6))}}
       continue}
     /* что растёт и стоит, решает высота: выше 3200 м голые скалы, дома только ниже 2000 м */
-    const alt=altAt(s),wood=clamp((3200-alt)/500,0,1),homes=alt<2000,lift=liftAt(s),mt=chapOf(TR.level).mt,bz=mt===1,HOMES=[AUL,TER,BALK][mt]||AUL;
+    const alt=altAt(s),wood=clamp((3200-alt)/500,0,1),homes=alt<2000,lift=liftAt(s),mt=chapOf(TR.level).mt,bz=mt===1,HOMES=[AUL,TER,BALK,CHAL][mt]||AUL;
+    if(mt===3&&montDeco(s,kind,at))continue;
     if(kind==='gorge'){ /* ущелье: сосульки снега на уступах да камни наверху */
       for(const side of[-1,1]){if(Math.random()<.5){const k=R(.6,1.3);put('tuft',...at(side*R(8.6,11),R(-2,2)),k,k,k,R(0,6))}
         if(Math.random()<.4){const k=R(1,2.4),p=at(side*R(16,30),R(-2,2));p[1]-=k*.4;put('crag',...p,k,k,k,R(0,6))}}
@@ -82,10 +83,10 @@ function decoRun(upTo){
       if(!clear&&Math.random()<.2+.4*(1-wood)){const k=R(.8,2.2+1.2*(1-wood)),p=at(side*R(15,40),R(-2,2));p[1]-=k*.5;put('crag',...p,k,k,k,R(0,6))}
     }
     if(s>0&&!lot&&Math.random()<.5)put('patch',...at(R(-9,9),R(-2,2)).map((v,i)=>i===1?v+.015:v),R(1,3),1,R(2,6),R(-.2,.2));
-    if((kind==='ice'||kind==='lake')&&Math.random()<.9){const p=at(R(-9,9));p[1]+=.05;put('crack',...p,1,1,R(.7,1.6),R(0,6))}
+    if((kind==='ice'||kind==='lake'||kind==='flake')&&Math.random()<.9){const p=at(R(-9,9));p[1]+=.05;put('crack',...p,1,1,R(.7,1.6),R(0,6))}
     if(!lot&&homes&&s>90&&s%132===64&&!road&&kind!=='field'&&kind!=='tunnel'&&kind!=='forest'){const side=(s/132|0)%2?1:-1,d=side*R(16.5,19),p=at(d);p[1]=Math.min(p[1],TR.H(s)+TR.wall(s,side*15))-.3;
       put(mt?HOMES[(s/132|0)%3]:['house','aulA','aframe','aulB','aulC'][(s/132|0)%5],...p,1,1,1,-side*1.05);put('pine',...at(side*13.5,5),1,1,1);spawnFan(s-4,side*11.6);spawnFan(s+2,side*11.9)}
-    if(!lot&&homes&&s>150&&s%268===180&&!road&&kind!=='forest'&&kind!=='tunnel'){const side=(s/268|0)%2?-1:1,p=at(side*R(19,25));p[1]-=1;put('tower',...p,1.25,R(1.2,1.5),1.25,-side*.6)}
+    if(!lot&&homes&&s>150&&s%268===180&&!road&&kind!=='forest'&&kind!=='tunnel'){const side=(s/268|0)%2?-1:1,p=at(side*R(19,25));p[1]-=1;put(mt===3?'chaC':'tower',...p,1.25,R(1.2,1.5),1.25,-side*.6)}
   }
 }
 
@@ -117,6 +118,7 @@ function feature(seg){
     const at=t=>[lip+34*t,y0-2.5*t-BAL.g/2*t*t+1]; /* дуга полёта на средней скорости */
     for(let k=1;k<=3;k++){const[s,y]=at(k*.36);if(y>TR.H(s)+1.2){const o=addCoin(s,u);if(o){o.y=y;o.g.position.y=y}}}
   }
+  if(seg.type==='cross')montCross(seg);colPits(seg);
   if(seg.type==='road'){ /* отара переходит дорогу */
     const s=(seg.s0+seg.s1)/2;
     for(let d=-54;d<=54;d+=5.5)put('dash',TR.C(s)+d,TR.H(s)+.06,-s,2.6,1,.32);
@@ -137,15 +139,16 @@ function rampAt(s,u){if(!rampOk(s)){coinLine(s,u);return}putRamp(s,u);if(!isRepl
 /* два алмаза на трассу: на 450 м в узком проходе и перед финишем в воздухе над трамплином. Взятый на этом уровне больше не появляется */
 let gemSpots=[];
 function findGemSpots(){
-  const goal=goalDist()*M,bad=['bridge','kick','cliff','road','lake','tunnel','slide','roofs','gorge','fork','dive','bend','cave','ledge','out','hill','dip','glac','track','vents'],fits=(s,ahead)=>{for(let q=s-20;q<=s+ahead;q+=4){const g=TR.segAt(q);if(bad.includes(g.type)||(g.type==='land'&&q-g.s0<34))return false}return ahead<30||[s-10,s-4,s+2].every(q=>['slope','village','forest'].includes(TR.segAt(q).type))};
+  const goal=goalDist()*M,bad=['bridge','kick','cliff','road','lake','tunnel','slide','roofs','gorge','fork','dive','bend','cave','ledge','out','hill','dip','glac','track','vents',...MONT_NO],fits=(s,ahead)=>{for(let q=s-20;q<=s+ahead;q+=4){const g=TR.segAt(q);if(bad.includes(g.type)||(g.type==='land'&&q-g.s0<34))return false}return ahead<30||[s-10,s-4,s+2].every(q=>['slope','village','forest'].includes(TR.segAt(q).type))};
   gemSpots=[[450*M,14],[goal-90,36]].map(([s0,ahead],i)=>{let s=s0;for(let o=0;o<300;o+=4){if(!i&&fits(s0+o,ahead)){s=s0+o;break}if(fits(s0-o,ahead)){s=s0-o;break}}
     return{s,i,u:(mulberry(TR.seed+i*77)()-.5)*8,off:gemTaken(i)}});
+  const rl=TR.segs.find(q=>q.type==='rail');if(rl)Object.assign(gemSpots[0],{s:rl.s0+205,roof:railSide(rl)}); /* на Монблане первый алмаз ждёт на крыше поезда */
 }
 /* змейка перед финишем: сначала закрыта правая сторона, потом левая */
 let zigs=[];
 const findZigs=()=>{const g=goalDist()*M;zigs=theme().zig?[{s:g-(theme().fork?56:42),u:4.4},{s:g-(theme().fork?22:12),u:-4.4}]:[]};
 function placeGem(g){
-  g.off=true;
+  g.off=true;if(g.roof){add('gem',g.s,g.roof*(RAIL_U-1.3),3.9,{gi:0});return}
   if(!g.i){const t=altAt(g.s)<3000?'pine':'rock';add(t,g.s,g.u-3);add(t,g.s,g.u+3);add('gem',g.s,g.u,1,{gi:0})}
   else{putRamp(g.s-9,g.u);add('gem',g.s,g.u,3.7,{gi:1})}
 }
@@ -155,7 +158,7 @@ function popRun(upTo){
   for(const g of gemSpots)if(!g.off&&g.s<upTo&&!forkOpen())placeGem(g);
   while(featI<TR.segs.length&&TR.segs[featI].s0<upTo){const g=TR.segs[featI++];feature(g)}
   while(itemS<upTo){
-    const s=itemS;itemS+=hardOn()?7:11.5;
+    const s=itemS;itemS+=hardOn()?theme().mt===3?9.4:7:11.5;
     const seg=TR.segAt(s),k=seg.type;
     if(TR.fork&&(s>TR.fork.s0-16&&s<TR.fork.d+52||k==='bend'||k==='dive'&&s-seg.s0>70))continue; /* у развилки и перед поворотом чисто */
     if(TR.slide&&s>TR.slide.s0-32&&s<TR.slide.s0+4)continue; /* перед лавиной тоже: дальше и так непросто */
@@ -165,11 +168,14 @@ function popRun(upTo){
     if(ramps.some(r=>s-r<16&&s-r>-9))continue; /* после трамплина есть место приземлиться */
     if((k==='hill'||k==='dip'&&s>seg.s0+20)&&theme().mt)continue; /* подъём сам по себе препятствие */
     if((DUO.on||HARD.spot)&&duoClear(s))continue; /* у бустов чисто */
+    if(theme().mt===3&&TR.crevs.some(c=>s>c.s0-68&&s<=c.s0-34))continue; /* перед трещиной видно, куда ехать */
+    if(MONT_CLEAN.includes(k)||TR.segAt(s+9).type==='cross'||ramClear(s))continue; /* разгон, полёт с трамплина, переезд и место для барана */
     const rnd=mulberry(TR.seed+Math.round(s)*31),r=rnd(),u=(rnd()-.5)*14;
     const D=hardness(),hard=Math.min(1,.55+s/1800)*D,post=n=>add((altAt(s)<3000?OBST:OBST_TOP)[n*3|0],s,u);
     if(chickN<KIDS&&k!=='bridge'&&s>=goalDist()*M*KID_AT[chickN]){const i=chickN++;if(!kidTaken(i)){add('ice',s+5.5,(rnd()-.5)*10,0,{ki:i});continue}}
-    if(extItem(s,k))continue;
+    edgeItem(s,k);if(extItem(s,k))continue;
     if(theme().mt===2&&elbItem(s,k,seg))continue;
+    if(theme().mt===3&&montItem(s,k,seg))continue;
     if(k==='bridge'){coinLine(s,Math.sin(s*.11)*2.6,5,2.2,.3)}
     else if(TR.segAt(s+12).type==='bridge'){coinLine(s,0,3,2.6,.4)} /* перед мостом без препятствий */
     else if(k==='lake'){ /* озеро: проруби, объехать или перепрыгнуть */
@@ -265,7 +271,7 @@ function life(dt,rs,rv){
     else if(it.type==='sheep'){it.t=(it.t||0)+dt;it.g.position.x+=it.fx*dt;it.g.position.y=it.y+Math.max(0,8*it.t-12*it.t*it.t);it.g.rotation.x=Math.min(1.4,it.t*6)*(it.t<.7?1:Math.max(0,1-(it.t-.7)*4))}
     else if(it.type==='dog')it.g.position.y=it.y+Math.abs(Math.sin(clock*9))*.35;
   }
-  forkLife(dt,rs);elbLife(dt,rs);extLife(dt,rs,rv);
+  forkLife(dt,rs);elbLife(dt,rs);montLife(dt,rs);extLife(dt,rs,rv);
   for(const it of items)if(it.type==='stone'&&!it.hit&&!it.ledge){ /* камень скачет поперёк склона со скалы на скалу */
     it.u=((it.base+clock*it.spd)%40+40)%40-20;const j=Math.abs(Math.sin(clock*3.1+it.base));it.y=TR.H(it.s)+Math.max(0,TR.wall(it.s,it.u))+j*(Math.abs(it.u)>9?2:.7);
     it.g.position.set(TR.C(it.s)+it.u,it.y+.9,-it.s);it.g.children[0].rotation.z-=dt*it.spd*.8}
@@ -282,7 +288,8 @@ function buildTown(){
   const deco=(key,type,x,z,k=1,ry=0)=>{const m=solid(key,()=>model(type,theme(),0),true);m.position.set(x,0,z);m.scale.setScalar(k);m.rotation.y=ry;town.add(m);return m};
   deco('xmas','xmas',5.4,11,1.15);deco('snowman'+theme().name,'snowman',-5.2,8,1.1,Math.PI);
   const low=altAt(0)<2000,bare=altAt(0)>3200; /* на вершине за рогаткой скалы, внизу дома */
-  if(low&&theme().mt===2)for(const[k,x,z,r]of[['balA',11,27,0],['balB',-11.5,31,.3],['balC',-7,47,0]])deco(k+'T',k,x,z,1.2,Math.PI+r);
+  if(low&&theme().mt===3)for(const[k,x,z,r]of[['chaA',11,27,0],['chaB',-11.5,31,.3],['chaC',-7,47,0]])deco(k+'T',k,x,z,1.2,Math.PI+r);
+  else if(low&&theme().mt===2)for(const[k,x,z,r]of[['balA',11,27,0],['balB',-11.5,31,.3],['balC',-7,47,0]])deco(k+'T',k,x,z,1.2,Math.PI+r);
   else if(low&&theme().mt===1){deco('terAT'+theme().name,'terA',11,27,1.2,Math.PI);deco('terBT'+theme().name,'terB',-11.5,31,1.2,Math.PI+.3);deco('terCT'+theme().name,'terC',-7,46,1.3,Math.PI)}
   else if(low){deco('houseT'+theme().name,'house',11,27,1.2,Math.PI);deco('aframeT'+theme().name,'aframe',-11.5,31,1.3,Math.PI+.3);deco('tower'+theme().name,'tower',-7,48,1.3,Math.PI)}
   for(let i=0;i<14;i++)deco((bare?'crag':'pine')+theme().name,bare?'crag':'pine',(i%2?1:-1)*(12+(i*7%11)),10+i*4.1,(bare?1.3:1)+(i%3)*.25,i);
@@ -325,8 +332,8 @@ function buildBanners(){
 function resetTrack(){
   items.forEach(i=>scene.remove(i.g));items=[];
   TR=makeTrack(S.level);if(window.afPrep)afPrep(TR);clearGround();clearPools();skyReset();
-  forkReset();elbReset();extReset();decS=-92;itemS=50;ramps=[];chickN=0;featI=0;fanI=0;fans.forEach(f=>f.m.visible=false);
-  findGemSpots();findZigs();shapeGround(TR,0,true);decorate(240);populate(240);buildFinish();buildBanners();buildTown();placeCable(150);if(window.afBuild)afBuild();weatherPlan();mountainReset();cable.g.visible=!theme().mt;if(window.bzBuild)bzBuild();elbFar();
+  forkReset();elbReset();montReset();TR.need(goalDist()*M+60);colReset();extReset();decS=-92;itemS=50;ramps=[];chickN=0;featI=0;fanI=0;fans.forEach(f=>f.m.visible=false);
+  findGemSpots();findZigs();shapeGround(TR,0,true);decorate(240);populate(240);buildFinish();buildBanners();buildTown();placeCable(150);if(window.afBuild)afBuild();weatherPlan();mountainReset();cable.g.visible=!theme().mt;if(window.bzBuild)bzBuild();elbFar();montFar();
   balloons.forEach((b,i)=>placeBalloon(b,60+i*80));
   for(const[d,s]of[[-7.6,9],[7.8,13],[-9,20],[9.4,24]])spawnFan(s,d);
 }

@@ -2,7 +2,7 @@
 /* ---------- люди на горе: кресельная канатка вдоль трассы и лыжники, которые едут вниз рядом с нами ---------- */
 /* канатка ходит между 3000 и 1900 м; side — с какой стороны, d — как далеко от трассы */
 const LIFT={side:-1,d:14.6,step:48,from:3000,to:1900,gap:26};
-const LIFT_AT=[[3000,1900],null,[3847,2350]];
+const LIFT_AT=[[3000,1900],null,[3847,2350],[3842,2400]];
 const liftAt=s=>{const a=altAt(s),mt=chapOf(TR.level).mt,r=mt===1&&DUO.on&&!(TR.fork&&s<TR.fork.e+60)?LIFT_AT[0]:LIFT_AT[mt];return !!r&&a<=r[0]&&a>=r[1]};
 /* верх опоры: выше склона и выше ледяных ворот тоннеля */
 const liftTop=s=>TR.H(s)+Math.max(11,TR.wall(s,LIFT.side*LIFT.d)+8);
@@ -33,7 +33,7 @@ function mountainTick(dt,rs,rv){
   const go=st==='run'||st==='aim'||st==='menu';
   for(const c of chairs){ /* вверх едут люди, вниз пустые кресла */
     const span=9*LIFT.gap,s=wrap(c.k*LIFT.gap+(c.q>0?-1:1)*clock*4.5+(c.q>0?0:13)-rs+24,span)+rs-24;
-    const ok=s>-60&&liftAt(s)&&liftAt(Math.floor(s/LIFT.step)*LIFT.step+LIFT.step)&&liftAt(Math.floor(s/LIFT.step)*LIFT.step);c.m.visible=ok;const gon=chapOf(TR.level).mt===2;c.cab.visible=gon;c.seat.visible=!gon;
+    const ok=s>-60&&liftAt(s)&&liftAt(Math.floor(s/LIFT.step)*LIFT.step+LIFT.step)&&liftAt(Math.floor(s/LIFT.step)*LIFT.step);c.m.visible=ok;const gon=chapOf(TR.level).mt>=2;c.cab.visible=gon;c.seat.visible=!gon;
     if(ok){liftPoint(s,c.q,c.m.position);c.m.rotation.set(0,(c.q>0?Math.PI:0)-Math.atan(TR.dC(Math.max(0,s))),Math.sin(clock*1.3+c.k)*.06+WX.gust*WX.dir*.12)}}
   if(!go)return;
   for(const k of skiers){

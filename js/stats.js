@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- СТАТИСТИКА, РЕШЕНИЯ ХОЗЯИНА, ОБЪЯВЛЕНИЯ. Ходит в ту же базу, что и турнир (cup.js).
-   Статистика уходит только после «Можно». Что именно уходит, описано в legal.js: меняешь здесь, меняй и там.
-   S.me: ok — ответ игрока (null: ещё не спрашивали), sec — секунды в игре, n — заезды, uid — чья строка уже есть в базе, news — какое объявление видел */
+   Статистика включена сразу, но только после того, как игрок увидел строчку про неё; выключается в настройках. Что именно уходит, описано в legal.js: меняешь здесь, меняй и там.
+   S.me: ok — считаем или нет (null: игрок ещё не видел строчку), sec — секунды в игре, n — заезды, uid — чья строка уже есть в базе, news — какое объявление видел */
 const meNew=()=>({ok:null,sec:0,n:0,uid:'',news:0});
 if(!S.me)S.me=meNew();
 const CUP_FIRST=2972; /* первая неделя турнира: с неё стираем строки при удалении данных */
@@ -33,11 +33,13 @@ async function meSend(){
     q.uid=uid;meSent=Date.now();save();
   }catch(e){if(e.code===404)q.uid='';throw e}finally{meBusy=false}
 }
-/* вопрос один раз, до ответа ничего не уходит */
+/* новый игрок читает про счёт прямо в окне ника (nick.js). Кто играл раньше и ещё не отвечал, один раз видит это окно; до него ничего не уходит.
+   Кто когда-то ответил «Не надо», у того счёт так и остаётся выключен */
+const ME_NOTE=()=>L('Игра считает заезды и минуты, их видит только автор. Выключить можно в ⚙️.','The game counts rides and minutes, only the author sees them. You can turn it off in ⚙️.');
 function meAsk(){
   if(!cupLive||S.me.ok!==null||st!=='menu'||!S.runs)return false;
-  ask('📊 '+L('Можно считать заезды?','May we count your rides?'),`<p>${L('Автор увидит, сколько минут и заездов ты сыграл, до какой главы дошёл, какая у тебя версия и какой телефон: Android или iPhone.','The author will see how many minutes and rides you played, your furthest chapter, game version and whether you have Android or iPhone.')}</p><p>${L('Имя, номер и почту игра не спрашивает. Если ты ещё маленький, спроси родителей.','The game never asks for your name, number or email. If you are a child, ask your parents.')}</p><small>${L('Изменить можно в ⚙️. Там же подробности.','Change it any time in ⚙️, details are there too.')}</small>`,
-    [L('Можно','Yes'),L('Не надо','No')],a=>{S.me.ok=a===0;save();if(S.me.ok)meSend().catch(()=>{});menuPopups()});
+  ask('📊 '+L('Теперь есть статистика','Statistics are here'),`<p>${ME_NOTE()}</p><p><small>${L('Ещё уходят ник, глава, версия игры и вид телефона. Имя, номер и почту игра не спрашивает.','Your nickname, chapter, game version and kind of phone are sent too. The game never asks for your name, number or email.')}</small></p>`,
+    [L('Понятно','Got it'),L('Выключить','Turn off')],a=>{S.me.ok=a===0;save();if(S.me.ok)meSend().catch(()=>{});menuPopups()});
   return true;
 }
 /* решения хозяина про этого игрока: бан, снятый ник, обнулённые очки */

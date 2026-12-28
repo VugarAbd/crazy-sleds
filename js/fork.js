@@ -128,7 +128,7 @@ function forkLife(dt,rs){
     const v=run?run.v:0,d=it.s-rs;
     if(it.go===undefined){if(st!=='run'||!run||d>v*(DROP+.55)+3||d<0)continue;it.go=0;if(it.aim){const[a,b]=T.lim(it.s);it.u=clamp(run.u+(it.off||0),a+1,b-1)}it.shade.visible=it.g.children[0].visible=true;if(it.type==='icicle')tone(1900,.12,'sine',.05,2500)}
     it.go+=dt/DROP;const q=Math.min(1,it.go),h=it.top*(1-q*q);it.y=T.H(it.s)+h;
-    const side=it.type==='fall'?h*.42:0;it.g.position.set(T.C(it.s)+it.u+side,it.y-(it.sink||.2),-it.s);
+    const side=it.type==='fall'&&!it.tun?h*.42:0;it.g.position.set(T.C(it.s)+it.u+side,it.y-(it.sink||.2),-it.s);
     it.shade.position.set(-side,.12+(it.sink||.2)-h,0);it.shade.scale.setScalar((it.shade.userData.k||1)*(.45+.55*q));if(it.type==='fall')it.g.children[0].rotation.set(it.go*3,0,it.go*4);
     if(q>=1){it.down=true;it.shade.visible=false;it.y=T.H(it.s);const x=T.C(it.s)+it.u;powder(x,it.y,-it.s,14,5,5,0,1.1);if(Math.abs(d)<60)(it.type==='icicle'?sfx.smash:sfx.stone)();if(d<30)shakeT=Math.max(shakeT,.18)}
   }

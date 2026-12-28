@@ -14,12 +14,12 @@ function admCode(){
 function admKeep(){try{localStorage.setItem(UNDO,JSON.stringify(S))}catch(e){}}
 function admLoad(o){for(const k in S)delete S[k];Object.assign(S,fresh(),o);save()}
 /* навыки, с какими обычно приходят в эту главу */
-const admKit=n=>{const q=chapOf(n).no-1;return{sled:Math.min(4,q),sling:Math.min(4,q),income:Math.min(4,q),rocket:Math.min(7,q)}};
+const admKit=n=>{const q=chapOf(n).no-1,v=deepAt(n)?q*2:Math.min(4,q);return{sled:v,sling:v,income:v,rocket:Math.min(7,q)}};
 /* сделать главу n текущей: все до неё пройдены, все после неё закрыты */
 function admChapter(n){
   S.ch[S.level]={best:S.best,got:S.got,took:S.took,ghost:S.ghost};S.kit=null;
   for(const k in S.ch)if(+k>n)delete S.ch[k];
-  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),{up:admKit(n)},mine||{});if(chapOf(n).mt<2)S.elb0=-1;else if(S.elb0<0)S.elb0=S.chicks;
+  const mine=S.ch[n];delete S.ch[n];S.max=S.level=n;S.done=Array.from({length:n-1},(_,i)=>i+1);Object.assign(S,blank(),{up:admKit(n)},mine||{});if(chapOf(n).mt<2)S.elb0=-1;else if(S.elb0<0)S.elb0=S.chicks;if(chapOf(n).mt<3)S.mon0=-1;else if(S.mon0<0)S.mon0=S.chicks;
   S.tales=S.tales.filter(id=>MOUNTS.some(m=>m.id===id&&m.from<n)); /* книгу этой горы покажем снова */
 }
 function admin(){
@@ -29,7 +29,7 @@ function admin(){
     num=(id,name)=>`<div class="line"><span>${name}</span><input id="adm-${id}" data-n="${id}" type="number" inputmode="numeric" min="0" value="${S[id]}"></div>`,
     wide=(id,name,bad)=>`<button class="wide ${bad?'bad':''}" data-w="${id}">${admAsk===id?L('Точно? Нажми ещё раз','Sure? Tap again'):name}</button>`;
   modal('🛠 '+L('Админ','Admin'),`<div class="adm">
-    <div class="big"><button id="admPl">👥 ${L('Игроки','Players')}</button><button id="admNw">📢 ${L('Объявление','Message')}</button></div>
+    <div class="big"><button id="admPl">👥 ${L('Игроки','Players')}</button><button id="admNw">📢 ${L('Объявление','Message')}</button><button id="admHl">🏛 ${L('Зал царей','Kings')}</button></div>
     <h3>${L('Мой прогресс на этом телефоне','My progress on this phone')}</h3>
     <h3>${L('Текущая глава','Current chapter')}</h3><small>${L('Все до неё станут пройденными, все после закроются','All before it become passed, all after it close')}</small>
     ${MOUNTS.map((m,mi)=>`<small>${L(...m.name)}</small><div class="chips">${WORLDS.map((w,i)=>w.mt===mi?`<button data-g="${i+1}" class="${i+1===S.max?'cur':''}">${w.no}</button>`:'').join('')}</div>`).join('')}
@@ -40,7 +40,7 @@ function admin(){
     <h3>${L('Ящик и задания','Chest and quests')}</h3>${wide('chest',L('Открыть ящик сейчас','Make the chest ready'))}${wide('quest',L('Новые задания','New quests'))}
     <h3>${L('Весь прогресс','All progress')}</h3>${wide('all',L('Сбросить всё, как новый игрок','Reset everything, like a new player'),1)}
     <button class="wide" data-w="undo" ${undo?'':'disabled'}>↩️ ${L('Вернуть, как было до сброса','Undo the last reset')}</button>${wide('hide',L('Спрятать админку','Hide admin'))}</div>`,()=>taleShow()); /* перешёл на новую гору — сразу книга */
-  $('mB').scrollTop=top;$('admPl').onclick=()=>{sfx.gem();plGate(players)};$('admNw').onclick=()=>{sfx.gem();plGate(newsEdit)};
+  $('mB').scrollTop=top;$('admPl').onclick=()=>{sfx.gem();plGate(players)};$('admNw').onclick=()=>{sfx.gem();plGate(newsEdit)};$('admHl').onclick=()=>{sfx.gem();plGate(hallAdmin)};
   const done=()=>{save();toMenu();admin()},all=(q,f)=>$('mB').querySelectorAll(q).forEach(b=>b.onclick=()=>{sfx.coin();f(b)});
   const shift=(id,d)=>{const h=heroX();
     if(id==='pts')h.pts=Math.max(0,h.pts+d);

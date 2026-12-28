@@ -113,7 +113,7 @@ function prop(type,t,v){
   return g;
 }
 function model(type,t,v){
-  if(ELB_MODELS[type]){const g=new THREE.Group();ELB_MODELS[type]((...a)=>part(g,...a),t,v);return g}
+  if(ELB_MODELS[type]){const g=new THREE.Group(),P=(...a)=>part(g,...a);P.g=g;ELB_MODELS[type](P,t,v);return g}
   if(type==='post'||type==='fence'||type==='arch'||type==='garland'||type==='mound')return prop(type,t,v);
   const g=new THREE.Group(),P=(...a)=>part(g,...a),SN=0xffffff,WOOD=0x8a5a33,DARK=0x2b3654;
   switch(type){

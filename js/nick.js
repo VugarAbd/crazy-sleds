@@ -29,20 +29,22 @@ async function nickTake(v){
   if(s==='mine'){const q=S.nick,old=q.uid===cupMe().uid?q.k:'';Object.assign(q,{k,uid:cupMe().uid});if(old&&old!==k)dbCommit([{delete:`${FDOC}/names/${old}`}]).catch(()=>{})}
   return s;
 }
+let nickNote=false;
 function nickSet(v,ok){
   const q=S.nick,c=S.cup;Object.assign(q,{v,ok,why:'',off:false});
+  if(S.me.ok===null&&nickNote)S.me.ok=true;nickNote=false; /* строчку про счёт игрок только что видел */
   if(c.nick||c.re){if(c.nick!==v)c.dirty=true;c.nick=v;c.re=false}
   save();if(window.duoRename)duoRename();if(cupLive){if(c.nick)cupSync();meSend().catch(()=>{})}
 }
 const nickNeed=()=>(!S.nick.v||!!S.nick.why)&&(!window.__test||!!window.__nick);
 /* окно выбора. back — куда вернуться по «Отмене»; без него отменить нельзя */
 function nickAsk(done,back){
-  const must=!back;
+  const must=!back;nickNote=S.me.ok===null&&(cupLive||cupDemo);
   const q=S.nick,why={taken:L('Такой ник уже есть у другого игрока. Выбери новый.','Another player already has this nickname. Pick a new one.'),mod:L('Автор игры убрал твой ник. Выбери другой.','The author removed your nickname. Pick another one.')}[q.why]||'';
   modal('👤 '+(must&&!why?L('Как тебя зовут на горе?','What is your sled name?'):L('Твой ник','Your nickname')),`<div class="cup nick">${why?`<p class="demo">${why}</p>`:''}
     <div class="join"><input id="nkI" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${L('Придумай ник','Make up a nickname')}" value="${why?'':cupEsc(q.v)}"><button id="nkR" aria-label="${L('Придумать за меня','Random nickname')}">🎲</button></div>
     <p id="nkS">${L('От 2 до 12 букв. Или нажми 🎲','2 to 12 letters. Or tap 🎲')}</p><button id="nkGo">${must?L('Поехали!',"Let's go!"):L('Сохранить','Save')}</button>${must?'':`<button id="nkB">${L('Отмена','Cancel')}</button>`}
-    <small>${L('Ник увидят другие игроки. Настоящее имя и фамилию не пиши.','Other players will see it. Do not use your real full name.')} <u id="nkL">${L('Правила и данные','Rules and data')}</u></small></div>`);
+    <small>${L('Ник увидят другие игроки. Настоящее имя и фамилию не пиши.','Other players will see it. Do not use your real full name.')} <u id="nkL">${L('Правила и данные','Rules and data')}</u></small>${nickNote?`<small id="nkN">📊 ${ME_NOTE()}</small>`:''}</div>`);
   $('modal').classList.add('must');if(back)$('nkB').onclick=()=>{$('modal').classList.add('hide');$('modal').classList.remove('must');back()};
   const inp=$('nkI'),out=$('nkS'),go=$('nkGo');let seq=0,t=0;
   const tell=(s,c)=>{out.textContent=s;out.className=c||''};

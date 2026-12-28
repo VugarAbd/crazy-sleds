@@ -39,7 +39,7 @@ const sfx={
   alarm:()=>{for(let i=0;i<4;i++)tone(i%2?620:880,.17,'square',.07,i%2?600:860,i*.18)},
   bleat:()=>{for(let i=0;i<5;i++)tone(i%2?480:410,.09,'sawtooth',.06,0,i*.07)},
   eagle:()=>{tone(1900,.35,'sawtooth',.03,900);tone(1700,.3,'sawtooth',.02,800,.4)},
-  voice:()=>{if(S.hero==='goat'){for(let i=0;i<5;i++)tone(i%2?430:370,.09,'sawtooth',.07,0,i*.075)}else if(S.hero==='bars'){tone(620,.16,'triangle',.1,900);tone(880,.3,'triangle',.09,430,.15)}else if(S.hero==='bear'){tone(130,.5,'sawtooth',.13,75);tone(98,.45,'square',.05,60,.05)}else tone(520,.2,'triangle',.1,260)}};
+  voice:()=>{if(S.hero==='goat'){for(let i=0;i<5;i++)tone(i%2?430:370,.09,'sawtooth',.07,0,i*.075)}else if(S.hero==='bars'){tone(620,.16,'triangle',.1,900);tone(880,.3,'triangle',.09,430,.15)}else if(S.hero==='bear'){tone(130,.5,'sawtooth',.13,75);tone(98,.45,'square',.05,60,.05)}else if(S.hero==='bruno'){for(const w of[0,.2]){tone(260,.13,'sawtooth',.12,150,w);shh('lowpass',900,300,.12,.2,w)}}else tone(520,.2,'triangle',.1,260)}};
 const fanfare=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.1,0,i*.11));
 
 let wind=null,hiss=null,howl=null,beat=0,nextNote=0;
@@ -50,6 +50,8 @@ function audioStart(){try{ac=ac||new (window.AudioContext||window.webkitAudioCon
 addEventListener('pointerdown',audioStart);addEventListener('pointerup',audioStart); /* iPhone разрешает звук, когда палец отпустили */
 const TUNE=[523,0,659,0,784,0,659,0,698,0,880,0,784,0,0,0,587,0,698,0,880,0,698,0,784,0,659,0,523,0,0,0];
 /* v — скорость, carve — как резко поворачивают, kind — участок: на льду звук тонкий, на мосту глухой */
+/* перед обвалом музыка почти пропадает */
+let HUSH=0;const setHush=v=>{HUSH=v};
 function ambience(running,v,air,carve=0,kind=''){
   if(!ac||!wind)return;const n=ac.currentTime;
   wind.g.gain.setTargetAtTime(S.mute||!running?0:Math.min(.18,v*.0024+(air?.05:0)),n,.2);wind.f.frequency.setTargetAtTime(250+v*16+(air?250:0),n,.2);
@@ -61,7 +63,7 @@ function ambience(running,v,air,carve=0,kind=''){
   if(!S.music||S.mute){nextNote=0;return}
   if(nextNote<n)nextNote=n+.05;
   while(nextNote<n+.25){const f=TUNE[beat%32],bass=[131,175,147,196][(beat>>3)%4];
-    const play=(hz,len,type,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(vol,nextNote);
+    const play=(hz,len,type,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(vol*(HUSH?.12:1),nextNote);
       g.gain.exponentialRampToValueAtTime(.001,nextNote+len);o.connect(g);g.connect(ac.destination);o.start(nextNote);o.stop(nextNote+len)};
     if(f){play(f,.45,'triangle',.028);play(f*2,.25,'sine',.01)}if(beat%4===0)play(bass,.4,'sine',.045);
     beat++;nextNote+=running?.14:.19}

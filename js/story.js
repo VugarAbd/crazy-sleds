@@ -297,7 +297,53 @@ const ELBRUS=[
    goat(70,y(70)+92,.86,{step:t*12,a:.3,look:[.9,-.2],arm:[.4+Math.sin(t*12)*.7,2.2],mouth:1,wide:1});bubble(66,206,L('А Я?!','AND ME?!'),pop(1.4),8);
    const h=(t*.7)%1.4;at(300,314+Math.min(1,h)*34,1,0,()=>{shape('M-9 -26Q-9 -36 0 -36Q9 -36 9 -26V6Q20 4 20 16Q18 34 2 34Q-14 34 -18 14Q-18 6 -9 10z','#ffd9b8')});rope('M330 296V346M320 336L330 348L340 336','#e23b3b',5);snow(40,-60,44);once('go',.3,()=>sfx.launch());once('me',1.4,()=>tone(300,.4,'sawtooth',.06,420))}}
 ];
-const BOOKS={shah:PAGES,bazar:BAZAR,elbrus:ELBRUS};
+/* ---------- Монблан ---------- */
+const montMt=(x,y,k)=>at(x,y,k,0,()=>{shape('M-220 0L-186 -70L-176 -52L-160 -112L-148 -74L-134 -140L-120 -92L-92 -116L-46 -160Q0 -188 44 -164L98 -112L134 -128L152 -78L220 0z','#8f93c8',0);shape('M44 -164L98 -112L134 -128L152 -78L220 0H70L52 -70L66 -112z','#7579b0',0);shape('M-120 -92L-92 -116L-46 -160Q0 -188 44 -164L98 -112L80 -96L58 -112L38 -84L14 -104L-12 -72L-40 -100L-70 -74L-92 -90z','#fff',0);for(const[a,b]of[[-186,-70],[-160,-112],[-134,-140],[134,-128]])shape(`M${a} ${b}l-7 24l7 -6l6 8z`,'#fff',0)});
+/* сенбернар Бруно */
+function bruno(x,y,k,o={}){const w='#fff',d='#b8622c',[lx,ly]=o.look||[0,0],[a1,a2]=o.arm||[.2,.2];
+  at(x,y,k,o.a||0,()=>{c.lineJoin=c.lineCap='round';at(38,-30,1,Math.sin(t*(o.wag||9))*.35-.5,()=>{oval(12,-8,20,8,d,3,-.5)});for(const s of[-1,1])oval(s*17,-5,15,8,w);oval(0,-48,41,46,w);shape('M-39 -58Q-34 -92 0 -94Q34 -92 39 -58Q22 -70 0 -70Q-22 -70 -39 -58z',d,2.5);
+    at(-34,-70,1,a1,()=>oval(-4,20,11,24,d));at(34,-70,1,-a2,()=>oval(4,20,11,24,d));
+    shape('M-30 -84Q0 -70 30 -84L30 -74Q0 -60 -30 -74z','#e23b3b',2.5);at(0,-58,1,0,()=>{shape('M-19 -11H19Q23 0 19 11H-19Q-23 0 -19 -11z','#9a5a2c');shape('M-12 -11H-7V11H-12zM7 -11H12V11H7z','#ffc21a',1.5);shape('M-2 -6H2V-2H6V2H2V6H-2V2H-6V-2H-2z','#fff',0)});
+    at(0,-112,1,o.tilt||0,()=>{oval(0,0,36,31,w);for(const s of[-1,1]){oval(s*20,-9,14,16,d,0);at(s*33,-16,1,s*(.15+Math.sin(t*3)*.04),()=>oval(s*3,16,10,20,'#5a3222'))}oval(0,0,36,31,'#0000',3);shape('M-6 -30Q0 -6 -10 6H10Q0 -6 6 -30z',w,0);
+      for(const s of[-1,1])if(o.shut){c.lineWidth=3;c.strokeStyle=K;c.beginPath();c.arc(s*15,-6,5.5,Math.PI+.2,-.2);c.stroke()}else{oval(s*15,-6,6.6,7.4,'#fff',2.4);oval(s*15+lx*3,-6+ly*3,3.8,4.6,K,0)}
+      oval(0,13,18,13,w,2.5);oval(0,5,7.5,5.4,'#241a18',0);if(o.mouth){oval(0,19,8,7,'#5a1020',2.4);oval(0,23,5,5,'#ff7f93',0)}else rope('M0 10V15M-7 17Q0 21 7 17',K,2.4)})})}
+/* поезд сбоку, нос смотрит вправо */
+const choo=(x,y,k,n=2)=>at(x,y,k,0,()=>{for(let i=n-1;i>=0;i--){const q=-i*168;at(q,0,1,0,()=>{shape(i?'M-160 -12V-82H0V-12z':'M-160 -12V-82H-26Q0 -80 4 -44V-12z','#d8322c');shape(i?'M-160 -34H0V-26H-160z':'M-160 -34H4V-26H-160z','#fff1d6',0);for(let j=0;j<4;j++)shape(`M${-150+j*33} -72H${-126+j*33}V-46H${-150+j*33}z`,'#9fd8f5',2.5);if(!i)oval(0,-24,5,5,'#fff6c4',2);for(const w of[-130,-98,-56,-24])oval(w,-8,10,10,'#232a3a',2.5)})}});
+const eiffel=(x,y,k)=>at(x,y,k,0,()=>{shape('M-46 0Q-16 -60 -8 -190H8Q16 -60 46 0H26Q0 -40 -26 0z','#8a6a4a',3);shape('M-34 -40H34V-32H-34zM-19 -94H19V-87H-19z','#6b4f36',2);for(let i=0;i<5;i++)rope(`M${-24+i*3} ${-44-i*22}L${20-i*3} ${-62-i*22}`,'#6b4f36',2);rope('M0 -190V-212','#6b4f36',4)});
+const MONT=[
+ {ru:'Метель полетела на запад и спряталась в Альпах, на самой высокой горе: <b>Монблан, 4807 метров</b>. По дороге она обронила пёрышко. Замёрзшее.',
+  en:'The Blizzard flew west and hid in the Alps, on the highest mountain there: <b>Mont Blanc, 4807 metres</b>. She dropped a feather on the way. A frozen one.',
+  draw(){sky('#33459a','#c0a2dc','#ffd9c4');montMt(190,262,.98);storm(226+Math.sin(t*.7)*20,62,.58,Math.sin(t*1.3)>0?1:0);for(let i=0;i<3;i++)egg(202+i*24+Math.sin(t*.7)*20,98+Math.sin(t*3+i)*5,.38,Math.sin(t*2+i)*.3);
+   for(const[x,y,q]of[[20,258,44],[120,268,52],[244,258,58],[350,266,42]])oval(x+Math.sin(t*.5+x)*5,y,q*1.4,q*.38,'#fff',0);flag(190,104,pop(1.1)*.9,L('4807 м','4807 m'));ground(304);
+   misha(300,376,.98,{look:[-.6,-.8],arm:[.3,.3]});goat(66,376,1.08,{look:[.8,-.6],arm:[.3,2.1],wide:t>1.8});peng(182,378,1.05,{hat:1,scarf:1,look:[.2,-.9],wing:t>2.4?[2.4,2.4]:[.3,.3],mouth:t>2.4});
+   bubble(92,212,L('Вон она!','There she is!'),pop(1.8),-10);snow(20,-10,20);once('w',.2,()=>shh('bandpass',380,820,2.6,.13,0,2))}},
+ {ru:'Чтобы не идти пешком, все пришли на вокзал. «Я ведь <b>знаю французский</b>! — гордо сказал Аркадий. — Мон… Монпа… Вот! Наш поезд!»',
+  en:'Nobody wanted to walk, so they went to the station. “I <b>speak French</b>, you know!” said Arkady proudly. “Mont… Montpa… Here! This is our train!”',
+  draw(){sky('#7fb6ea','#e6f3ff');montMt(330,226,.42);c.fillStyle='#c9cfdb';c.fillRect(0,286,W,40);c.fillStyle='#8d93a3';c.fillRect(0,280,W,7);const q=ease(seg(.2,1.6));choo(-190+q*500,284,1,3);c.fillStyle='#e8dcc4';c.fillRect(0,318,W,H);c.fillStyle='#ffc21a';c.fillRect(0,318,W,7);
+   rope('M206 0V60M326 0V60',K,5);shape('M176 46H350V116H176z','#22304c');c.fillStyle='#ffd23f';c.textAlign='center';c.textBaseline='middle';c.font='900 17px system-ui,Roboto,sans-serif';c.fillText('MONTPARNASSE',263,70);c.font='800 13px system-ui,Roboto,sans-serif';c.fillStyle='#fff';c.fillText(L('путь 3 · Париж','platform 3 · Paris'),263,96);
+   goat(108,382,1.12,{look:[.8,-.7],arm:[.3,2.3+Math.sin(t*6)*.12],mouth:t>1.6&&Math.sin(t*13)>0});peng(196,382,1,{hat:1,scarf:1,look:[-.7,-.4],cross:t>3,wing:[.3,.3]});leo(262,382,.86,{look:[-.7,-.3]});misha(326,382,.86,{look:[-.7,-.3]});
+   bubble(96,206,L('Мон! Значит,\nМонблан!','Mont! So it is\nMont Blanc!'),pop(1.6),6,'#e9ffd9');if(t>3.2)bubble(232,226,L('Ты точно знаешь?','Are you sure?'),pop(3.2),-20);
+   once('t',.3,()=>{for(const w of[0,.45])for(const f of[523,659])tone(f,.36,'square',.05,f*.99,w)})}},
+ {ru:'Поезд приехал… <b>в Париж</b>. Аркадий долго смотрел вверх. «Какая-то она железная, — сказал он. — И дырявая. И где на ней снег?»',
+  en:'The train arrived… <b>in Paris</b>. Arkady looked up for a long time. “This mountain is made of iron,” he said. “It is full of holes. And where is the snow?”',
+  draw(){sky('#f2a988','#ffd9b4','#fff0d8');for(let i=0;i<8;i++){const h=40+(i*37%30);shape(`M${i*48-8} 306V${306-h}H${i*48+36}V306z`,i%2?'#c9b7a8':'#b8a596',0);for(let j=0;j<2;j++){c.fillStyle='#ffe9b0';c.fillRect(i*48+2+j*16,306-h+12,8,10)}}eiffel(222,310,1.22);ground(312,'#a9c98a',6);
+   goat(100,382,1.16,{look:[.8,-1],arm:[.3,t>1?2.2:.3],wide:1,mouth:t>1&&t<3});peng(270,380,.98,{hat:1,scarf:1,look:[-.9,-.1],cross:1});leo(326,382,.8,{look:[-.8,-.1],laugh:t>2.6,arm:t>2.6?[.9,1.4+Math.sin(t*14)*.3]:[.2,.2]});misha(204,384,.8,{look:[-.4,-.7]});
+   bubble(92,190,L('Это и есть гора?\nКакая-то дырявая…','Is this the mountain?\nIt is full of holes…'),pop(1)*(t<4.2?1:0),6,'#e9ffd9');if(t>2.8)bubble(272,228,L('Аркадий!!!','Arkady!!!'),pop(2.8)*(1+Math.sin(t*18)*.02),4);if(t>4.2)bubble(96,206,L('Мон… пардон.','Mon… pardon.'),pop(4.2),4,'#e9ffd9');
+   once('a',1,()=>{tone(392,.3,'sawtooth',.05,392);tone(523,.4,'sawtooth',.05,523,.32)});[2.8,3,3.2].forEach((a,i)=>once('h'+i,a,()=>tone(i%2?640:760,.1,'triangle',.08,500)))}},
+ {ru:'До Шамони добрались только ночью. Там их и откопал из сугроба сенбернар <b>Бруно</b>. В бочонке у него был не лимонад, а <b>горячее какао</b>. На всех.',
+  en:'They reached Chamonix only at night. There a Saint Bernard named <b>Bruno</b> dug them out of a snowdrift. His barrel held no lemonade but <b>hot cocoa</b>. For everyone.',
+  draw(){sky('#1f2a66','#5a569a','#c79ac0');montMt(210,236,.7);for(let i=0;i<22;i++)oval((i*67)%W,(i*41)%130,1.4,1.4,'#fff',0);home(52,284,.92,true,'#8a5430');home(318,280,.84,true,'#74441f');ground(290,'#e6ebff');
+   const up=ease(seg(1.4,2));goat(210+up*6,392-up*14,1,{look:[1,-.1],wide:1,arm:up?[2.2,2.2]:[.2,.2]});shape(`M130 400Q150 ${330+up*34} 214 ${322+up*40}Q286 ${330+up*34} 306 400z`,'#fff',0);if(up<1)for(let i=0;i<6;i++){const z=(t*2+i*.17)%1;oval(150-z*40,350-z*50+(i%3)*8,6,5,'#fff',2)}
+   bruno(92,382,1.12,{look:[.9,.1],arm:up<1?[.3,1.1+Math.sin(t*22)*.5]:[.3,.9],mouth:t>2,wag:t>2?16:9});peng(300,380,.94,{hat:1,scarf:1,look:[-.8,0],wing:t>2.4?[2.2,2.2]:[.3,.3]});
+   if(t>2.2)bubble(98,196,L('Гав! Держите какао.\nГора вон там','Woof! Have some cocoa.\nThe mountain is there'),pop(2.2),-4);if(t>4)bubble(262,268,L('Беру двойное!','Double for me!'),pop(4),-30,'#e9ffd9');snow(30,-12,24);once('d',.4,()=>sfx.crunch());once('w',2,()=>{for(const w of[0,.22]){tone(260,.13,'sawtooth',.12,150,w);shh('lowpass',900,300,.12,.2,w)}})}},
+ {ru:'«Там гребень над пропастью, <b>падающие башни</b> и злой баран! — предупредил Бруно. — Но если что, я откопаю». И все полезли на сани. Опять.',
+  en:'“There is a ridge over the abyss, <b>falling towers</b> and an angry ram!” Bruno warned. “But if anything happens, I will dig you out.” And they all climbed onto the sled. Again.',
+  draw(){sky('#2f6fd0','#a8ccf4','#f2f8ff');montMt(214,206,.72);storm(306+Math.sin(t*.8)*14,70,.38,1);const y=x=>190+x*.4;c.fillStyle='#dbe7fa';c.beginPath();c.moveTo(0,168);c.lineTo(W,292);c.lineTo(W,H);c.lineTo(0,H);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(0,y(0));c.lineTo(W,y(W));c.lineTo(W,H);c.lineTo(0,H);c.fill();
+   const j=Math.sin(t*9)*3,x=178;for(let i=0;i<7;i++){const q=(t*1.4+i*.14)%1;c.globalAlpha=1-q;oval(x-60-q*110,y(x)-16-q*46+(i%3)*9,7+q*13,6+q*11,'#fff',2);c.globalAlpha=1}
+   at(0,j,1,0,()=>{misha(x-76,y(x-76)-14,.5,{a:.4,mouth:1,arm:[2.3,2.3]});goat(x-34,y(x-34)-20,.56,{a:.4,arm:[2.3,2.3],mouth:1,wide:1});peng(x+4,y(x+4)-24,.6,{hat:1,scarf:1,a:.4,wing:[2.4,2.4],mouth:1});leo(x+44,y(x+44)-20,.5,{a:.38,arm:[2.5,2.5],mouth:1});sled(x+2,y(x+2)-8,.56,.4,1,1)});
+   bruno(276,384,1,{look:[-.8,-.5],arm:[.3,2.2+Math.sin(t*8)*.2],mouth:Math.sin(t*10)>0});bubble(276,232,L('Если что, я рядом!','I am right here!'),pop(1.2),0);snow(40,-60,44);once('go',.3,()=>sfx.launch())}}
+];
+const BOOKS={shah:PAGES,bazar:BAZAR,elbrus:ELBRUS,mont:MONT};
 
 /* ---------- книга ---------- */
 function setPage(){const p=PG[page];t=0;said={};box.querySelector('.stT').innerHTML=S.lang==='en'?p.en:p.ru;box.querySelector('.stD').innerHTML=PG.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');

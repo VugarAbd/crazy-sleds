@@ -2,7 +2,7 @@
 /* ---------- РЕЖИМ «ВДВОЁМ»: комната на двоих и гонка по всей горе. Связь в duonet.js, соперник Аркадий в duobot.js.
    На время гонки навыки, герой и глава в S подменяются, а потом возвращаются: прогресс игрока не меняется никогда ---------- */
 const DUO_PTS=10, DUO_MAX=4, DUO_FAR=70, DUO_UPS=[['sling','🏹','Старт','Start'],['sled','🛷','Скорость','Speed'],['rocket','🚀','Турбо','Turbo'],['agi','🎯','Руль','Steering']];
-const DUO_HERO=['penguin','goat','bip','bars','bear'];
+const DUO_HERO=['penguin','goat','bip','bars','bear','bruno'];
 if(!S.duo||typeof S.duo!=='object')S.duo={};
 {const d=S.duo;if(!d.up||DUO_UPS.reduce((a,[k])=>a+(d.up[k]|0),0)>DUO_PTS||DUO_UPS.some(([k])=>!(d.up[k]>=0&&d.up[k]<=DUO_MAX)))d.up={sling:2,sled:3,rocket:3,agi:2};if(!DUO_HERO.includes(d.hero))d.hero=S.hero;d.w=d.w|0;d.l=d.l|0;if(d.run){d.run=0;d.l++;save()}if(d.calls===undefined)d.calls=true}
 let RM=null; /* комната: net, room, pal — что известно о друге */
@@ -57,7 +57,7 @@ function duoTwo(msg){
   if(net){duoListUI();duoLobby().then(()=>{if($('duoList'))duoListUI()})}
 }
 function duoListUI(){
-  $('duoList').innerHTML=!S.duo.calls?`<small>${L('Включи вызовы, чтобы видеть, кто в игре','Turn challenges on to see who is online')}</small>`:duoOnline.length?duoOnline.map((o,i)=>`<div class="row"><div><b>${duoIcon(o.h)} ${cupEsc(o.n)}</b></div><button data-i="${i}">⚔️ ${L('Вызвать','Challenge')}</button></div>`).join(''):`<small>${lobbyOn?L('Сейчас никого нет. Позови друга кодом!','Nobody right now. Invite a friend with a code!'):L('Смотрю, кто в игре…','Looking for players…')}</small>`;
+  $('duoList').innerHTML=!S.duo.calls?`<small>${L('Включи вызовы, чтобы видеть, кто в игре','Turn challenges on to see who is online')}</small>`:duoOnline.length?duoOnline.map((o,i)=>`<div class="row"><div><b>${duoIcon(o.h)} ${nickEsc(o.n)}</b></div><button data-i="${i}">⚔️ ${L('Вызвать','Challenge')}</button></div>`).join(''):`<small>${lobbyOn?L('Сейчас никого нет. Позови друга кодом!','Nobody right now. Invite a friend with a code!'):L('Смотрю, кто в игре…','Looking for players…')}</small>`;
   $('duoList').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sfx.gem();duoMake(duoOnline[b.dataset.i])});
 }
 const duoBusy=t=>duoHTML('⚔️ '+L('Онлайн','Online'),`<p>${t}</p>`);
@@ -120,7 +120,7 @@ async function duoCopy(t){if(appApi>2){AppNative.copy(t);return true}try{await n
 function duoSetup(mine,who){const d=S.duo,c=RM.cfg,left=DUO_PTS-DUO_UPS.reduce((a,[k])=>a+d.up[k],0);
   return`<h3>🏔️ ${L('Гора','Mountain')} ${mine?'':`<small>${who}</small>`}</h3><div class="seg">${MOUNTS.map((m,i)=>`<button data-mt="${i}" class="${c.mt===i?'cur':''}" ${mine?'':'disabled'}>${L(...m.name)}<small>${m.peak} ${L('м','m')}</small></button>`).join('')}</div>
     <div class="seg"><button data-md="gate" class="${c.mode==='gate'?'cur':''}" ${mine?'':'disabled'}>🚩 ${L('С воротами','With a gate')}<small>${L('чуть легче','a bit easier')}</small></button><button data-md="all" class="${c.mode==='all'?'cur':''}" ${mine?'':'disabled'}>🏔️ ${L('Вся гора','Whole mountain')}<small>${L('труднее','harder')}</small></button></div>
-    ${MOUNTS[c.mt].id==='elbrus'?`<div class="seg"><button data-hd="0" class="${c.hard?'':'cur'}" ${mine?'':'disabled'}>🙂 ${L('Обычный','Normal')}</button><button data-hd="1" class="${c.hard?'cur':''}" ${mine?'':'disabled'}>😈 ${L('Трудный','Hard')}</button></div>`:''}
+    ${c.mt>=2?`<div class="seg"><button data-hd="0" class="${c.hard?'':'cur'}" ${mine?'':'disabled'}>🙂 ${L('Обычный','Normal')}</button><button data-hd="1" class="${c.hard?'cur':''}" ${mine?'':'disabled'}>😈 ${L('Трудный','Hard')}</button></div>`:''}
     <h3>🎭 ${L('Герой','Hero')}</h3><div class="hs">${DUO_HERO.map(h=>`<button data-h="${h}" class="${h===d.hero?'cur':''}" aria-label="${heroName(h)}">${duoIcon(h)}</button>`).join('')}</div><small>${SKILL[d.hero]()}</small>
     <h3>${L('Прокачка','Upgrades')}: ${left?`<span class="lf">${L('осталось очков','points left')} ${left}</span>`:'✓'}</h3>${DUO_UPS.map(([k,i,ru,en])=>`<div class="up"><span>${i} ${L(ru,en)}</span><button data-a="${k}" data-d="-1" ${d.up[k]?'':'disabled'} aria-label="−">−</button><em>${'●'.repeat(d.up[k])}${'○'.repeat(DUO_MAX-d.up[k])}</em><button data-a="${k}" data-d="1" ${left&&d.up[k]<DUO_MAX?'':'disabled'} aria-label="+">+</button></div>`).join('')}`}
 function duoWire(){
@@ -134,7 +134,7 @@ function duoWire(){
 const duoShare=()=>`<div class="code">${RM.room.code}</div><div class="two">${window.AppNative&&appApi<3?'':`<button id="rWa" class="wa">WhatsApp</button>`}<button id="rCp">📋 ${L('Скопировать приглашение','Copy invitation')}</button></div>`;
 function duoRoom(){
   if(!RM||DUO.on||RM.over)return;if(RM.party)return ptRoom();const d=S.duo,P=RM.pal.p,mine=RM.pick===RM.side,top=$('mB').scrollTop,bot=RM.room.bot;
-  const card=(p,r,me)=>`<div class="pl ${r?'ok':''}"><b>${p?duoIcon(p.h):'❔'}</b><span>${p?cupEsc(p.n):RM.who?L('Зовём: ','Calling: ')+cupEsc(RM.who):L('Ждём друга…','Waiting…')}</span><small>${p?r?'✅ '+L('Готов','Ready'):me?L('Это ты','You'):bot?L('Жуёт капусту','Chewing cabbage'):L('Выбирает…','Choosing…'):''}</small></div>`;
+  const card=(p,r,me)=>`<div class="pl ${r?'ok':''}"><b>${p?duoIcon(p.h):'❔'}</b><span>${p?nickEsc(p.n):RM.who?L('Зовём: ','Calling: ')+cupEsc(RM.who):L('Ждём друга…','Waiting…')}</span><small>${p?r?'✅ '+L('Готов','Ready'):me?L('Это ты','You'):bot?L('Жуёт капусту','Chewing cabbage'):L('Выбирает…','Choosing…'):''}</small></div>`;
   duoHTML('⚔️ '+L('Комната','Room'),`${RM.note?`<p class="bad">${RM.note}</p>`:''}${bot||P?'':duoShare()}
     <div class="vs">${card({n:duoName(),h:d.hero},RM.ready,true)}<i>VS</i>${card(P,P&&!bot&&P.r===RM.round+1)}</div>
     ${duoSetup(mine,L('выбирает друг','your friend picks'))}
@@ -156,7 +156,7 @@ function duoStart(g){
   Object.assign(DUO,{k:g.k,from:m.from,n:m.n,i:0,mode:RM.cfg.mode,t0:0,at:performance.now()+(g.at&&RM.net.now?clamp(g.at-RM.net.now(),2500,9000):6500),len:[],base:[],total:0,ammo:['snow'],trick:0,earn:[0,0],gate:false,hits:0,gotHit:0,crash:0,flips:0,done:null,out:false,balls:[],traps:[],inc:null,num:9,acc:0,splat:0,heart:false,roar:false,icon:null,said:0,palOut:false,kicked:false,end:0,cool:0,incQ:[],big:0,wait:'',beat:0,off:0,cnt:0,quiet:0});
   for(let i=0;i<m.n;i++){DUO.base.push(DUO.total);DUO.len.push(chapOf(m.from+i).len);DUO.total+=DUO.len[i]}
   Object.assign(S,{level:m.from,max:CHAPTERS,done:Array.from({length:CHAPTERS},(_,i)=>i+1),ch:{},up:{sling:d.up.sling,sled:d.up.sled,income:0,rocket:Math.round(d.up.rocket*1.75)},part:{sling:0,sled:0,income:0,rocket:0},kit:null,best:0,got:0,took:[],ghost:null,showGhost:false,
-    hero:d.hero,board:d.hero==='bip'?'tray':d.hero==='goat'?'bath':'tube',hx:{[d.hero]:{xp:0,lv:1,pts:0,add:{str:0,agi:d.up.agi*2,end:0,luck:0}}},mode:RM.cfg.hard&&RM.cfg.mt===2?'hard':'easy',runs:g.k,quests:[],wq:[]});
+    hero:d.hero,board:d.hero==='bip'?'tray':d.hero==='goat'?'bath':'tube',hx:{[d.hero]:{xp:0,lv:1,pts:0,add:{str:0,agi:d.up.agi*2,end:0,luck:0}}},mode:RM.cfg.hard&&RM.cfg.mt>=2?'hard':'easy',runs:g.k,quests:[],wq:[]});
   document.body.classList.add('duo-on');toMenu();duoField();RM.party?ptGrid():duoRival();if(RM.room.bot)BOT.start();
   toAim();pal.visible=false;$('back').classList.add('hide');$('top').classList.add('hide');$('duoBar').classList.remove('hide');$('duoBar').querySelector('.m').textContent=duoIcon(d.hero);if(!RM.party)$('duoBar').querySelector('.h').textContent=duoIcon(RM.pal.p.h);
   $('hint').textContent=L('Тяни вниз и держи до старта! 👇','Pull down and hold until the start! 👇');$('duoBig').classList.remove('hide');duoBar();
@@ -241,6 +241,8 @@ function duoEvent(t,a){
   else if(t==='m'){duoTip(L('Мимо! 😅','Missed! 😅'),1000);if(RM.party)ptSay(L('Мимо! 😅','Missed! 😅'))}
   else if(t==='k'&&DUO_PIC[a[0]])duoAbove(a[0]);
   else if(t==='g'){DUO.heart=true;const q=DUO.things.find(o=>o.kind==='gold');if(q&&!q.off){q.off=true;q.g.visible=false;duoTip('💔 '+L('Друг забрал светящееся сердце!','Your friend took the glowing heart!'))}}
+  else if(t==='y'){if(a[0]===DUO.i){ME.busy=true;if(!u||!u.train)duoTip('🚂 '+L('Крышу поезда уже заняли!','The train roof is taken!'),1800)}}
+  else if(t==='x')colPal(a[0],a[1]);
   else if(t==='v')duoTip('🏔️ '+L('От взрыва на друга сошла лавина!','The blast sent an avalanche after your friend!'),2600);
   else if(t==='c'){duoAbove('🥬',3);duoTip('🐐 «'+L('КАПУСТА!!! Подожди, я быстро…','CABBAGE!!! Wait, one second…')+'»',3000);if(Math.abs(duoPalP()-duoP())<120)sfx.bleat()}
 }
@@ -256,10 +258,10 @@ function duoDown(u){
   if(fell){DUO.crash++;u.hearts=Math.max(0,u.hearts-1)}
   if(hill){const h=[...TR.hills,...TR.climbs].find(q=>s>q.s0-10&&s<q.s1+6);if(h)s=h.s1+5}
   for(const c of TR.crevs)if(s>c.s0-3&&s<c.s1+3)s=c.s1+4;
-  if(fell&&TR.fork&&u.way==='L')s=Math.max(s,TR.fork.d+FK.back+48);
+  s=colSkip(s);if(fell&&TR.fork&&u.way==='L')s=Math.max(s,TR.fork.d+FK.back+48);
   for(let g=TR.segAt(s);g.type==='cliff'||g.type==='kick';g=TR.segAt(s))s=g.s1+6;
   avReset();u.none=u.hearts<=0&&!hill;
-  Object.assign(u,{s,u:TR.kind(s)==='bridge'?0:clamp(u.u,-4,4),vx:0,vy:0,v:0,air:false,void:0,fell:false,inCrev:false,dead:0,lives:1,back:false,roll:0,peak:0,crash:0,tumble:0,flip:0,spin:0,jumpT:0,turbo:0,on:null,slip:null,skid:0,wait:u.none?2:1.5});
+  Object.assign(u,{s,u:['bridge','ridge'].includes(TR.kind(s))?0:clamp(u.u,-4,4),vx:0,vy:0,v:0,air:false,void:0,fell:false,inCrev:false,dead:0,lives:1,back:false,roll:0,peak:0,crash:0,tumble:0,flip:0,spin:0,jumpT:0,turbo:0,on:null,slip:null,skid:0,butt:0,train:0,tramp:0,sunk:false,wait:(u.none?2:1.5)*(S.hero==='bruno'?.6:1)});
   u.y=TR.H(s);targetU=u.u;tBreak=true;st='run';spin.rotation.set(0,0,0);tilt.rotation.set(0,0,0);livesUI();duoCam(u);
 }
 /* камера сразу встаёт на новое место, без пролёта через гору */
@@ -278,7 +280,7 @@ function duoSpeed(u,kind){
 function duoNext(u){
   if(duoLast())return false;DUO.i++;S.level=DUO.from+DUO.i;
   avReset();resetTrack();duoField();clearTrail();recLine.visible=stopFlag.visible=pal.visible=sling.visible=sling2.visible=false;
-  Object.assign(u,{s:30,u:clamp(u.u,-5,5),vy:0,air:false,jumpT:0,flip:0,spin:0,tumble:0,on:null,road:null,hill:null,way:undefined,forkHint:0,bendHint:0,zigHint:0,crash:0,dead:0,roll:0,back:false,peak:0,void:0,slip:null,v:Math.max(18,Math.min(u.v,34)),safe:Math.max(u.safe,1),crev:0});
+  Object.assign(u,{s:30,u:clamp(u.u,-5,5),vy:0,air:false,jumpT:0,flip:0,spin:0,tumble:0,on:null,road:null,hill:null,way:undefined,forkHint:0,bendHint:0,zigHint:0,crash:0,dead:0,roll:0,back:false,peak:0,void:0,slip:null,butt:0,train:0,tramp:0,v:Math.max(18,Math.min(u.v,34)),safe:Math.max(u.safe,1),crev:0});
   u.y=TR.H(u.s);rider.position.set(TR.C(u.s)+u.u,u.y,-u.s);tilt.rotation.set(0,0,0);spin.rotation.set(0,0,0);duoCam(u);DUO.fade=1;$('duoFade').querySelector('b').innerHTML=`${L('Глава','Chapter')} ${theme().no}<br><small>${theme().icon} ${tr(theme().name)}</small>`;
   if(DUO.inc){DUO.inc=null}for(const t of DUO.traps)if(t.i>=DUO.i&&!t.mine)duoG.add(t.m);DUO.traps=DUO.traps.filter(t=>t.i>=DUO.i&&!t.mine);return true}
 
@@ -348,7 +350,7 @@ const ropes2=[-1,1].map(s=>({s,m:part(sling2,'box',0xd9b98a,0,0,0)}));
 function rope2(x,z,rs=ropes2,X=DUO_X){for(const r of rs){const p=r.s*2.7,len=Math.hypot(p-x,z+.5),th=.16*clamp(1.25-(len-2.7)*.13,.5,1.25);r.m.position.set((p+x)/2,.8,(z-.5)/2);r.m.scale.set(th,th,len);r.m.lookAt(V.set(x+X,.8,z))}}
 /* бомба взорвалась высоко в снегу: от грохота сходит лавина и гонится за тем, кто подорвался. Раз за гонку и только там,
    где впереди честная дорога: без моста, подъёма, поворота и трещины */
-const DUO_ROAR=2500, DUO_NOAV=['bridge','hill','dip','cave','bend','dive','fork','ledge','out','slide','cliff','kick','roofs','road'];
+const DUO_ROAR=2500, DUO_NOAV=['bridge','hill','dip','cave','bend','dive','fork','ledge','out','slide','cliff','kick','roofs','road',...MONT_NO];
 function duoRoar(u){
   if(DUO.roar||AV.st||altAt(u.s)<DUO_ROAR||u.s<70||u.s>goalDist()*M-300||u.shield)return false;
   for(let s=u.s;s<u.s+230;s+=6)if(DUO_NOAV.includes(TR.kind(s)))return false;
@@ -360,7 +362,7 @@ const rival=new THREE.Group();scene.add(rival);rival.visible=false;rival.scale.s
 function duoBody(g,p){
   const hat=S.hat;g.clear();S.hat='';let h,b;try{h=makeHero(p.h);b=makeBoard(p.h==='bip'?'tray':p.h==='goat'?'bath':'tube')}finally{S.hat=hat}
   h.position.y=p.h==='goat'?.5:.15;const spin=new THREE.Group(),low=new THREE.Group();spin.position.y=.8;low.position.y=-.8;low.add(b,h);spin.add(low);g.add(spin);
-  const c=document.createElement('canvas');c.width=320;c.height=72;const x=c.getContext('2d');let k=44;do{x.font=`900 ${k--}px sans-serif`}while(x.measureText(p.n).width>280);const w=x.measureText(p.n).width+36;x.fillStyle='#c0392bdd';x.beginPath();x.roundRect?x.roundRect(160-w/2,6,w,60,30):x.rect(160-w/2,6,w,60);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(p.n,160,38);
+  const nm=isKing(p.n)?'🏆 '+p.n:p.n,c=document.createElement('canvas');c.width=320;c.height=72;const x=c.getContext('2d');let k=44;do{x.font=`900 ${k--}px sans-serif`}while(x.measureText(nm).width>280);const w=x.measureText(nm).width+36;x.fillStyle='#c0392bdd';x.beginPath();x.roundRect?x.roundRect(160-w/2,6,w,60,30):x.rect(160-w/2,6,w,60);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(nm,160,38);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,fog:false,depthTest:false}));tag.scale.set(5.2,1.17,1);tag.position.y=3.6;g.add(tag);g.visible=false;return{h,spin,tag}}
 function duoRival(){DUO.icon=null;if(rivalTag){rivalTag.material.map.dispose();rivalTag.material.dispose()}const q=duoBody(rival,RM.pal.p);rivalIn=q.h;rivalSpin=q.spin;rivalTag=q.tag}
 /* КТО ВЫШЕЛ, ТОТ ПРОИГРАЛ. Сам вышел — сразу; пропала связь, свернул или закрыл игру — ждём 15 секунд.

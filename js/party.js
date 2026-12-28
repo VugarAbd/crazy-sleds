@@ -38,7 +38,7 @@ function ptToDuo(side){const P=RM.pals[side];duoLobbyOff();RM.only=side;RM.party
 const ptReady=()=>ptHere().filter(P=>P.p.r===RM.round+1&&!P.away);
 function ptRoom(){
   if(!RM||!RM.party||DUO.on||RM.over)return;const host=RM.side==='a',l=ptHere(),n=l.length+1,top=$('mB').scrollTop,open=!!$('ptCards'),rdy=ptReady().length,d=S.duo;
-  const card=(p,ok,t)=>`<div class="pl ${ok?'ok':''}"><b>${p?duoIcon(p.h):'❔'}</b><span>${p?cupEsc(p.n):L('Свободно','Free')}</span><small>${t}</small></div>`;
+  const card=(p,ok,t)=>`<div class="pl ${ok?'ok':''}"><b>${p?duoIcon(p.h):'❔'}</b><span>${p?nickEsc(p.n):L('Свободно','Free')}</span><small>${t}</small></div>`;
   const wait=L('Выбирает…','Choosing…'),cards=[card({n:duoName(),h:d.hero},host||RM.ready,host?L('Ты, хозяин','You, the host'):RM.ready?'✅ '+L('Готов','Ready'):L('Это ты','You')),
     ...l.map(P=>{const r=P.p.r===RM.round+1;return card(P.p,(P.side==='a'||r)&&!P.away,P.away?'📵 '+L('нет связи','offline'):P.side==='a'?L('Хозяин','Host'):r?'✅ '+L('Готов','Ready'):wait)})];
   while(cards.length<PT_MAX)cards.push(card(null,false,''));
@@ -55,7 +55,7 @@ function ptRoom(){
 }
 function ptListUI(){
   const c=RM.calls||(RM.calls={}),now=performance.now();
-  $('ptList').innerHTML=duoOnline.length?duoOnline.map((o,i)=>{const on=c[o.n]>now;return`<div class="pr"><span>${duoIcon(o.h)} ${cupEsc(o.n)}</span><button data-i="${i}" ${on?'disabled':''}>${on?L('Зовём…','Calling…'):'👋 '+L('Позвать','Invite')}</button></div>`}).join(''):`<small>${L('Сейчас никого нет. Отправь друзьям код!','Nobody right now. Send your friends the code!')}</small>`;
+  $('ptList').innerHTML=duoOnline.length?duoOnline.map((o,i)=>{const on=c[o.n]>now;return`<div class="pr"><span>${duoIcon(o.h)} ${nickEsc(o.n)}</span><button data-i="${i}" ${on?'disabled':''}>${on?L('Зовём…','Calling…'):'👋 '+L('Позвать','Invite')}</button></div>`}).join(''):`<small>${L('Сейчас никого нет. Отправь друзьям код!','Nobody right now. Send your friends the code!')}</small>`;
   $('ptList').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=duoOnline[b.dataset.i];if(!o)return;sfx.gem();c[o.n]=performance.now()+30000;const rm=RM;ptListUI();setTimeout(()=>{if(RM===rm&&$('ptList'))ptListUI()},30500);
     RM.net.call(o.id,RM.room.code,duoName()).catch(()=>{if(RM!==rm)return;delete c[o.n];RM.note=L('Вызов не дошёл. Отправь код.','The invitation did not go through. Send the code.');ptRoom()})})}
 function ptGo(){const r=ptReady();if(DUO.on||RM.side!=='a'||r.length<PT_MIN-1)return;const g={k:RM.round+1,at:RM.net.now?RM.net.now()+6500:0,w:'a'+r.map(P=>P.side).join('')};RM.room.set('g',JSON.stringify(g));ptStart(g)}
@@ -144,7 +144,7 @@ function ptResult(){
   if(DUO.wait==='end')return;DUO.wait='end';RM.score=true;const win=i===0;if(win){fanfare();confetti(rider.position.x,rider.position.y,rider.position.z-3,0)}else sfx.voice();
   const host=RM.side==='a'||!RM.pals.a||!(RM.pals.a.left||RM.pals.a.out),spot=(o,k)=>o?`<div class="p${k}"><b>${duoIcon(o.h)}</b><span>${cupEsc(o.n)}</span><u>${k}</u></div>`:'';
   duoHTML(DUO.kicked?'📵 '+L('Ты вышел из гонки','You left the race'):win?'🏆 '+L('ПОБЕДА!','YOU WIN!'):`${['','🥈','🥉','🙂'][i]} ${L('Твоё место: ','Your place: ')}${i+1}`,`<div class="pod">${spot(l[1],2)}${spot(l[0],1)}${spot(l[2],3)}${spot(l[3],4)}</div>
-    ${l.map((o,k)=>`<div class="pr"><b>${k+1}</b><span>${duoIcon(o.h)} ${cupEsc(o.n)}</span><small>${o.f&&o.f.time>=0&&o.f.time<9000?'⏱️ '+duoClock(o.f.time):o.f&&o.f.time<0?'🏁':o.out?L('вышел','left'):Math.round(o.m)+' '+L('м','m')}${o.f?` · 🤸 ${o.f.flips} · 🎯 ${o.f.hits}`:''}</small></div>`).join('')}
+    ${l.map((o,k)=>`<div class="pr"><b>${k+1}</b><span>${duoIcon(o.h)} ${nickEsc(o.n)}</span><small>${o.f&&o.f.time>=0&&o.f.time<9000?'⏱️ '+duoClock(o.f.time):o.f&&o.f.time<0?'🏁':o.out?L('вышел','left'):Math.round(o.m)+' '+L('м','m')}${o.f?` · 🤸 ${o.f.flips} · 🎯 ${o.f.hits}`:''}</small></div>`).join('')}
     ${!DUO.kicked&&host?`<button class="big" id="oAg">🔁 ${L('Реванш','Rematch')}</button>`:DUO.kicked?`<p>${L('Игру свернули или пропала связь больше чем на 15 секунд.','The game was closed or offline for over 15 seconds.')}</p>`:`<p>${L('Хозяин вышел, комната закрыта.','The host left, the room is closed.')}</p>`}<button class="out" id="oOut">${L('Выйти в меню','To the menu')}</button>`);
   duoClick('oAg',()=>{duoRestore();ptBack()});duoClick('oOut',ptQuit)}
 function ptQuit(){if(RM)RM.over=false;duoLeave(null)}

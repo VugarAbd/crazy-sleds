@@ -4,22 +4,22 @@
 const onElb=()=>theme().mt===2;
 /* ---------- режим ---------- */
 function modePick(go){
-  ask(L('Как поедем?','How do we ride?'),`<p style="text-align:left"><b>🙂 ${L('Обычный','Normal')}</b><br>${L('Как на других горах.','Like the other mountains.')}</p><p style="text-align:left"><b>😈 ${L('Трудный','Hard')}</b><br>${L('Опасностей вдвое больше, метель, четыре подъёма, а сальто дают турбо. Монет вдвое меньше, на трассе 1 💎 вместо 2.<br>Пройди так все 5 глав: жетон Эльбруса навсегда и 😈 у ника на неделю!','Twice the danger, blizzards, four climbs, and flips earn turbos. Half the coins, 1 💎 on the track instead of 2.<br>Finish all 5 chapters this way: an Elbrus token forever and 😈 by your name for a week!')}</p>`,
+  ask(L('Как поедем?','How do we ride?'),`<p style="text-align:left"><b>🙂 ${L('Обычный','Normal')}</b><br>${L('Как на других горах.','Like the other mountains.')}</p><p style="text-align:left"><b>😈 ${L('Трудный','Hard')}</b><br>${L(`Опасностей вдвое больше, метель, четыре подъёма, а сальто дают турбо. Монет вдвое меньше, на трассе 1 💎 вместо 2.<br>Пройди так все 5 глав: жетон горы ${mountName()} навсегда и 😈 у ника на неделю!`,`Twice the danger, blizzards, four climbs, and flips earn turbos. Half the coins, 1 💎 on the track instead of 2.<br>Finish all 5 chapters this way: the ${mountName()} token forever and 😈 by your name for a week!`)}</p>`,
     ['🙂<br><small>'+L('Обычный','Normal')+'</small>','😈<br><small>'+L('Трудный','Hard')+'</small>'],a=>{setMode(a?'hard':'easy');if(go)go()});
 }
 /* режим меняет дорогу, поэтому рекорды и призраки горы начинаются заново */
-function setMode(m){if(S.mode===m)return;S.mode=m;for(const n in S.ch)if(chapOf(+n).mt===2)Object.assign(S.ch[n],{best:0,ghost:null});if(onElb()){S.best=0;S.ghost=null}save();toMenu()}
+function setMode(m){if(S.mode===m)return;S.mode=m;for(const n in S.ch)if(chapOf(+n).mt>=2)Object.assign(S.ch[n],{best:0,ghost:null});if(theme().mt>=2){S.best=0;S.ghost=null}save();toMenu()}
 /* глава пройдена в трудном режиме; когда все пять, жетон и значок. Через неделю можно заработать снова */
 function hardWon(l){
-  const m=MOUNTS[2],no=chapOf(l).no;if(!S.hdone.includes(no))S.hdone.push(no);
-  if(S.hdone.length<m.n)return '😈 '+L('Трудный режим: ','Hard mode: ')+S.hdone.length+'/'+m.n;
-  S.hdone=[];const first=!S.token.includes(m.id);if(first)S.token.push(m.id);S.devil=Date.now()+7*864e5;S.cup.dirty=true;
-  return `<b>😈 ${L('Весь Эльбрус в трудном режиме!','All of Elbrus on hard!')}</b><br>${first?'🏅 '+L('Жетон Эльбруса твой навсегда.','The Elbrus token is yours forever.')+'<br>':''}${L('Неделю у твоего ника стоит 😈','😈 stays by your name for a week')}`;
+  const m=mountOf(l),no=chapOf(l).no,hd=hdoneOf(chapOf(l).mt);if(!hd.includes(no))hd.push(no);
+  if(hd.length<m.n)return '😈 '+L('Трудный режим: ','Hard mode: ')+hd.length+'/'+m.n;
+  hd.length=0;const first=!S.token.includes(m.id);if(first)S.token.push(m.id);S.devil=Date.now()+7*864e5;S.cup.dirty=true;
+  return `<b>😈 ${L('Гора пройдена в трудном режиме: ','Mountain finished on hard: ')+L(...m.name)}!</b><br>${first?'🏅 '+L('Жетон этой горы твой навсегда.','The token of this mountain is yours forever.')+'<br>':''}${L('Неделю у твоего ника стоит 😈','😈 stays by your name for a week')}`;
 }
 const devilOn=()=>S.devil>Date.now()&&S.devil<Date.now()+8*864e5;
-function modeUI(){const b=$('mode');b.classList.toggle('hide',!onElb());if(!onElb())return;b.textContent=(S.mode==='hard'?'😈 '+L('Трудный','Hard'):'🙂 '+L('Обычный','Normal'))+' ⇄';b.classList.toggle('hard',S.mode==='hard')}
+function modeUI(){const b=$('mode');b.classList.toggle('hide',theme().mt<2);if(theme().mt<2)return;b.textContent=(S.mode==='hard'?'😈 '+L('Трудный','Hard'):'🙂 '+L('Обычный','Normal'))+' ⇄';b.classList.toggle('hard',S.mode==='hard')}
 $('mode').onclick=()=>{sfx.coin();modePick()};
-const playGo=()=>onElb()&&!S.mode?modePick(toAim):toAim();
+const playGo=()=>theme().mt>=2&&!S.mode?modePick(toAim):toAim();
 
 /* ---------- трудный режим: турбо за сальто (до двух за главу) и одно на дороге ---------- */
 const HARD={t:0,left:0,spot:null};
@@ -54,12 +54,14 @@ function elbBoard(text,pos,ry,w,bg){
   const key=text+bg,b=elbBoards[key]||(elbBoards[key]=(()=>{const c=document.createElement('canvas');c.width=512;c.height=110;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,512,110);x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(6,6,500,98);let k=64;do{x.font=`900 ${k--}px sans-serif`}while(x.measureText(text).width>460);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(text,256,58);const m=new THREE.CanvasTexture(c);m.colorSpace=THREE.SRGBColorSpace;m.anisotropy=4;return new THREE.MeshBasicMaterial({map:m,side:THREE.DoubleSide})})());
   const m=new THREE.Mesh(elbPlane,b);m.scale.setScalar(w);m.position.set(...pos);m.rotation.y=ry;elbScene.add(m)}
 
+/* трещина: перед ней трамплин или мостик. Место вокруг занято */
+function crevItem(s){for(const c of TR.crevs){
+    if(!c.put&&s>c.s0-40&&s<c.s1){c.put=true;c.ramp=true;ramps.push(c.s0-1);add('ramp',c.s0-1,c.ru);if(c.br)add('snowbr',(c.s0+c.s1)/2,c.bu,0,{c})}
+    if(s>c.s0-34&&s<c.s1+16)return true}return false}
 /* зовёт расстановка в world.js: true — это место занято Эльбрусом */
 function elbItem(s,k,seg){
   const H=hardOn(),rnd=mulberry(TR.seed+Math.round(s)*37+5),r=rnd(),t=theme(),goal=goalDist()*M;
-  for(const c of TR.crevs){
-    if(!c.put&&s>c.s0-40&&s<c.s1){c.put=true;c.ramp=true;ramps.push(c.s0-1);add('ramp',c.s0-1,c.ru);if(c.br)add('snowbr',(c.s0+c.s1)/2,c.bu,0,{c})}
-    if(s>c.s0-34&&s<c.s1+16)return true}
+  if(crevItem(s))return true;
   if(ELB.hy&&!ELB.hyPut&&s>ELB.hy-20&&s<ELB.hy+20){ELB.hyPut=true;add('hych',ELB.hy,6.6,1.1)}
   if(ELB.hy&&Math.abs(s-ELB.hy)<14)return true;
   if(ELB.erupt&&s>ELB.erupt[0]){if(s<ELB.erupt[1]&&!['cliff','kick'].includes(k)){const[lo,hi]=TR.lim(s);if(r<(H?.95:.8))add('fall',s,lerp(lo+1,hi-1,rnd()),0,{lava:true,aim:rnd()<.62});if(H&&rnd()<.38)add('fall',s+4,lerp(lo+1,hi-1,rnd()),0,{lava:true,aim:rnd()<.5,off:rnd()<.5?-4:4})}return true}
@@ -84,7 +86,7 @@ const elbGlow=new THREE.SpriteMaterial({map:dot,color:0xffe9a0,transparent:true,
 /* пар бьёт раз в 3,2 секунды */
 const ventOn=it=>(clock+it.base)%3.2<1.15;
 function elbLife(dt,rs){
-  if(!onElb())return;
+  if(theme().mt<2)return;
   if(ELB.tail)ELB.tail.rotation.z=Math.sin(clock*7)*.5;
   if(run&&ELB.fox&&!ELB.seen.fox&&st==='run'&&rs>ELB.fox-46){ELB.seen.fox=1;say(L('🦊 Лиса Муха машет хвостом!','🦊 Mukha the fox waves her tail!'))}
   for(const it of items){const d=it.s-rs;
@@ -118,7 +120,7 @@ const metel=new THREE.Group();scene.add(metel);metel.visible=false;
 
 /* ---------- герой и опасности Эльбруса. true — заезд уже решён, дальше считать не надо ---------- */
 function elbRun(u,dt){
-  if(!onElb())return false;
+  if(theme().mt<2)return false;
   if(!u.won&&u.dead<=0)for(const c of TR.crevs){
     if(!c.hint&&u.s>c.s0-78&&u.s<c.s0){c.hint=true;const t=c.br?L('🕳️ Трещина! Трамплин или мостик','🕳️ Crevasse! Ramp or bridge'):L('🕳️ Трещина! Только трамплин','🕳️ Crevasse! Ramp only');$('hint').textContent=t;setTimeout(()=>{if($('hint').textContent===t)$('hint').textContent=''},2300)}
     if(u.s>c.s0+.8&&u.s<c.s1-.8){if(!u.air&&!(c.br&&Math.abs(u.u-c.bu)<2.75)){crevFall(u);return true}}
